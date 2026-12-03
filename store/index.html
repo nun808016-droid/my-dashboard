@@ -118,6 +118,13 @@
   .up-msg { font-size: 13px; line-height: 1.7; white-space: pre-line; }
   .up-msg.ok { color: var(--up); } .up-msg.err { color: var(--down); }
 
+  .picker { display: none; flex-basis: 100%; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .picker.open { display: block; }
+  .picker .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 8px 0; max-height: 220px; overflow-y: auto; }
+  .picker label { font-size: 13px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .picker .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip { display: inline-block; font-size: 12px; background: var(--main-light); color: var(--main); border-radius: 99px; padding: 3px 10px; margin: 2px 4px 2px 0; }
+  .linkbtn { border: none; background: none; color: var(--main); font-size: 12px; text-decoration: underline; padding: 0 4px; }
   .loading { color: var(--sub); font-size: 14px; padding: 24px 0; text-align: center; }
   .hidden { display: none !important; }
 
@@ -155,6 +162,15 @@
 
     <div class="controls">
       <div><span class="ctl-label">분류</span><span class="seg" id="seg-cat"><button data-v="all">전체</button></span></div>
+      <div><span class="ctl-label">범위</span>
+        <span class="seg" id="seg-scope"><button data-v="all">전체 상품</button><button data-v="main">메인상품만</button></span>
+        <button class="linkbtn" id="pick-btn">메인상품 선택</button>
+      </div>
+      <div class="picker" id="picker">
+        <div class="row"><b style="font-size:13px">메인상품 선택</b><span class="note">고른 상품이 '메인상품만' 범위와 메인상품 추이에 쓰입니다. 이 브라우저에 저장됩니다.</span></div>
+        <div class="grid" id="pick-list"></div>
+        <div class="row"><button class="btn ghost" id="pick-default">기본값(B5크림·필링 앰플·화이트닝 크림)</button><button class="btn ghost" id="pick-close">닫기</button></div>
+      </div>
       <div><span class="ctl-label">단위</span>
         <span class="seg" id="seg-unit"><button data-v="day">일별</button><button data-v="week">주별</button><button data-v="month">월별</button></span>
       </div>
@@ -205,21 +221,21 @@
 
     <div class="eyebrow">브랜드·상품 관점 · 무엇이 팔렸나</div>
     <section class="panel">
-      <div class="panel-head"><h2>메인상품 증감 Top 5</h2><span class="note">비교 기간 대비 실매출 증감액 기준 · 누르면 추이로 이동</span></div>
+      <div class="panel-head"><h2>상품 증감 Top 5</h2><span class="note">비교 기간 대비 실매출 증감액 기준 · 누르면 추이로 이동</span></div>
       <div class="movers" id="movers"></div>
     </section>
 
     <section class="panel">
       <div class="panel-head">
-        <h2 id="rank-title">메인상품별 실매출</h2>
-        <span class="seg" id="seg-view"><button data-v="main">메인상품별</button><button data-v="product">상품별</button><button data-v="brand">브랜드별</button></span>
+        <h2 id="rank-title">상품별 실매출</h2>
+        <span class="seg" id="seg-view"><button data-v="main">상품</button><button data-v="product">상품명</button><button data-v="brand">브랜드</button></span>
       </div>
       <div class="table-wrap" id="rank"></div>
       <div class="note" style="margin-top:8px">행을 누르면 위 추이 그래프가 그 항목으로 바뀝니다. 다시 누르면 전체로 돌아갑니다.</div>
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>메인상품 Top 5 추이</h2><span class="note">선택 기간 실매출 상위 5개</span></div>
+      <div class="panel-head"><h2>메인상품 추이</h2><span class="note" id="top5-note">선택한 메인상품의 실매출 추이</span></div>
       <div class="chart-legend" id="top5-legend" style="margin:0 0 10px"></div>
       <div id="top5"></div>
     </section>
@@ -243,6 +259,8 @@
   // ===== 연결 정보 =====
   const SUPABASE_URL = 'https://ikekiystqsnxwlhrtuaf.supabase.co';
   const KEY = 'sb_publishable_oFHY4cmgLGRl_CH04bQmVQ_iaWXoubg';
+  // 메인상품 기본값 (상품 묶음 이름 기준)
+  const MAIN_DEFAULT = ['메디솝 B5크림', '메디솝 필링 트리트먼트 앰플', '메디솝 화이트닝 크림'];
   // 인사이트 기준값 (조절 가능)
   const REFUND_ALERT = 8;      // 환불률이 이 % 이상이면 경고
   const REFUND_JUMP = 1.5;     // 비교 대비 이만큼 %p 오르면 경고
@@ -305,11 +323,14 @@
 
   // ---------- 상태 ----------
   let RAW = [], MAP = {}, MIN = null, MAX = null, HAS_ALL = false;
-  const S = { unit: 'day', view: 'main', cat: 'all', cmp: 'prev', metric: 'net', from: null, to: null, cfrom: null, cto: null, sel: null };
+  const S = { unit: 'day', view: 'main', cat: 'all', scope: 'all', cmp: 'prev', metric: 'net', from: null, to: null, cfrom: null, cto: null, sel: null };
+  let MAINS = MAIN_DEFAULT.slice();
+  try { const saved = JSON.parse(store.get('store_main_products') || 'null'); if (Array.isArray(saved) && saved.length) MAINS = saved; } catch (e) {}
+  const isMain = no => MAINS.indexOf((MAP[no] && MAP[no].main) || nameOf(no)) >= 0;
 
   const nameOf = no => (MAP[no] && MAP[no].name) || no;
   const catOf = no => (MAP[no] && MAP[no].cat) || '미분류';
-  const catOk = no => S.cat === 'all' || catOf(no) === S.cat;
+  const catOk = no => (S.cat === 'all' || catOf(no) === S.cat) && (S.scope === 'all' || isMain(no));
   function groupOf(no, view) {
     view = view || S.view;
     if (view === 'product') return no;
@@ -318,7 +339,7 @@
     return (m && m.main) || nameOf(no);
   }
   const labelOf = key => S.view === 'product' ? nameOf(key) : key;
-  const scopeName = () => S.cat === 'all' ? '스토어 전체' : S.cat + ' 전체';
+  const scopeName = () => (S.scope === 'main' ? '메인상품' : '') + (S.cat === 'all' ? (S.scope === 'main' ? ' 전체' : '스토어 전체') : (S.scope === 'main' ? ' · ' : '') + S.cat + ' 전체');
 
   function compareRange() {
     if (S.cmp === 'custom' && S.cfrom && S.cto) return S.cfrom <= S.cto ? [S.cfrom, S.cto] : [S.cto, S.cfrom];
@@ -339,7 +360,7 @@
   // 분류 범위(+선택 항목) 행 고르기. 전체 + 선택 없음이면 스토어 합계 행(ALL) 사용
   function scopeFn(withSel) {
     const sel = withSel ? S.sel : null;
-    if (S.cat === 'all' && sel === null && HAS_ALL) return r => r.no === 'ALL';
+    if (S.cat === 'all' && S.scope === 'all' && sel === null && HAS_ALL) return r => r.no === 'ALL';
     return r => r.no !== 'ALL' && catOk(r.no) && (sel === null || groupOf(r.no) === sel);
   }
   const zero = () => ({ net: 0, orders: 0, visits: 0, gross: 0, ref: 0, days: 0, has: false });
@@ -390,6 +411,7 @@
     (data.map || []).forEach(m => { MAP[m[0]] = { name: m[1], main: m[2], brand: m[3], cat: m[4] || '미분류' }; });
     RAW = (data.sales || []).map(r => ({ d: r[0], no: r[1], orders: +r[2], refunds: +r[3], gross: +r[4], net: +r[5], ref: +r[6], qty: +r[7], visits: +r[8] }));
     buildCats();
+    buildPicker();
     if (!RAW.length) {
       $('error').style.display = 'block';
       $('error').innerHTML = '아직 올라온 데이터가 없습니다. 맨 아래 <b>엑셀 올리기</b>에서 판매분석 파일을 올려 주세요.';
@@ -422,7 +444,7 @@
   }
   function bindSeg(id, key) {
     $(id).querySelectorAll('button').forEach(b => {
-      b.onclick = () => { S[key] = b.dataset.v; if (key === 'cat' || key === 'view') S.sel = null; render(); };
+      b.onclick = () => { S[key] = b.dataset.v; if (key === 'cat' || key === 'view' || key === 'scope') S.sel = null; render(); };
     });
   }
   function buildCats() {
@@ -432,8 +454,20 @@
     $('seg-cat').innerHTML = '<button data-v="all">전체</button>' + cats.map(c => '<button data-v="' + esc(c) + '">' + esc(c) + '</button>').join('');
     bindSeg('seg-cat', 'cat');
   }
+  function buildPicker() {
+    const names = [...new Set(Object.keys(MAP).map(no => MAP[no].main || nameOf(no)))].sort((a, b) => a.localeCompare(b));
+    $('pick-list').innerHTML = names.map(n => '<label><input type="checkbox" value="' + esc(n) + '"' + (MAINS.indexOf(n) >= 0 ? ' checked' : '') + '>' + esc(n) + '</label>').join('');
+    $('pick-list').querySelectorAll('input').forEach(cb => {
+      cb.onchange = () => {
+        MAINS = [...$('pick-list').querySelectorAll('input:checked')].map(x => x.value);
+        store.set('store_main_products', JSON.stringify(MAINS));
+        render();
+      };
+    });
+  }
+
   function syncControls() {
-    [['seg-unit', 'unit'], ['seg-view', 'view'], ['seg-cat', 'cat'], ['seg-metric', 'metric']].forEach(([id, key]) => {
+    [['seg-unit', 'unit'], ['seg-view', 'view'], ['seg-cat', 'cat'], ['seg-scope', 'scope'], ['seg-metric', 'metric']].forEach(([id, key]) => {
       $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
     });
     $('cmp').value = S.cmp;
@@ -468,8 +502,8 @@
     $('cards').innerHTML = keys.map(k => {
       const m = METRICS[k], v = m.val(cur), p = prev.has ? m.val(prev) : null;
       let label = m.label;
-      if (k === 'cvr' && !(S.cat === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
-      if (k === 'visits' && !(S.cat === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
+      if (k === 'cvr' && !(S.cat === 'all' && S.scope === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
+      if (k === 'visits' && !(S.cat === 'all' && S.scope === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
       let d = '<div class="delta flat">' + (prev.has ? '' : '비교 데이터 없음') + '</div>';
       if (v != null && p != null && (m.ratio || p)) {
         const diff = m.ratio ? v - p : (v - p) / p * 100;
@@ -529,7 +563,7 @@
     if (prev.has && withPrev.length) {
       const up = withPrev.slice().sort((a, b) => (b.net - b.prev) - (a.net - a.prev))[0];
       const dn = withPrev.slice().sort((a, b) => (a.net - a.prev) - (b.net - b.prev))[0];
-      if (up && up.net - up.prev > 0) say('상승', 'good', '<b>' + esc(up.key) + '</b> ' + signed(up.net - up.prev, short) + '원' + (up.prev ? ' (' + signed(pctChg(up.net, up.prev), n => fmt(n, 0)) + '%)' : ' (신규 매출)') + ' — 이번 기간 매출을 가장 많이 끌어올린 메인상품입니다.');
+      if (up && up.net - up.prev > 0) say('상승', 'good', '<b>' + esc(up.key) + '</b> ' + signed(up.net - up.prev, short) + '원' + (up.prev ? ' (' + signed(pctChg(up.net, up.prev), n => fmt(n, 0)) + '%)' : ' (신규 매출)') + ' — 이번 기간 매출을 가장 많이 끌어올린 상품입니다.');
       if (dn && dn.net - dn.prev < 0) say('하락', 'warn', '<b>' + esc(dn.key) + '</b> ' + signed(dn.net - dn.prev, short) + '원 (' + signed(pctChg(dn.net, dn.prev), n => fmt(n, 0)) + '%) — 소재·노출·가격 변화 여부 점검이 필요합니다.');
     }
 
@@ -538,7 +572,18 @@
     if (total && sorted.length >= 3) {
       const top3 = sorted.slice(0, 3);
       const sh = top3.reduce((s, g) => s + g.net, 0) / total * 100;
-      say('집중도', 'info', '상위 3개 메인상품(' + top3.map(g => esc(g.key)).join(', ') + ')이 실매출의 <b>' + fmt(sh, 1) + '%</b>를 차지합니다.' + (sh >= 60 ? ' 매출이 소수 상품에 몰려 있어 해당 상품의 재고·광고 변동에 민감합니다.' : ''));
+      say('집중도', 'info', '상위 3개 상품(' + top3.map(g => esc(g.key)).join(', ') + ')이 실매출의 <b>' + fmt(sh, 1) + '%</b>를 차지합니다.' + (sh >= 60 ? ' 매출이 소수 상품에 몰려 있어 해당 상품의 재고·광고 변동에 민감합니다.' : ''));
+    }
+
+    if (S.scope === 'all' && MAINS.length) {
+      const [ca, cb] = compareRange();
+      const share = (a, b) => {
+        let m = 0, t = 0;
+        RAW.forEach(r => { if (r.no !== 'ALL' && inRange(r, a, b) && (S.cat === 'all' || catOf(r.no) === S.cat)) { t += r.net; if (isMain(r.no)) m += r.net; } });
+        return t ? m / t * 100 : null;
+      };
+      const ms = share(S.from, S.to), mp = prev.has ? share(ca, cb) : null;
+      if (ms != null) say('메인상품', 'info', '메인상품 ' + MAINS.length + '종(' + MAINS.map(esc).join(', ') + ') 비중 <b>' + fmt(ms, 1) + '%</b>' + (mp != null ? ' (' + cmpName() + ' 대비 ' + signed(ms - mp, n => fmt(n, 1)) + '%p)' : '') + '.');
     }
 
     const rr = cur.gross ? cur.ref / cur.gross * 100 : 0;
@@ -585,7 +630,7 @@
         + '<span class="num">' + signed(p.v, short) + '원<small>' + p.sub + '</small></span></div>';
     });
     html += '<div class="dec-total"><span>' + cmpName() + ' ' + won(prev.net) + ' → 선택 기간 ' + won(cur.net) + '</span><b>' + signed(dec.diff, short) + '원</b></div>';
-    if (!(S.cat === 'all' && HAS_ALL)) html += '<div class="note" style="margin-top:8px">분류를 고르면 방문수는 상품별 방문을 합한 값이라, 전체 보기와 기준이 다릅니다.</div>';
+    if (!(S.cat === 'all' && S.scope === 'all' && HAS_ALL)) html += '<div class="note" style="margin-top:8px">분류를 고르면 방문수는 상품별 방문을 합한 값이라, 전체 보기와 기준이 다릅니다.</div>';
     $('decomp').innerHTML = html;
   }
 
@@ -740,13 +785,13 @@
 
   // 7) 순위표
   function renderRank() {
-    const titles = { main: '메인상품별 실매출', product: '상품별 실매출', brand: '브랜드별 실매출' };
-    $('rank-title').textContent = titles[S.view] + (S.cat === 'all' ? '' : ' · ' + S.cat);
+    const titles = { main: '상품별 실매출', product: '상품명별 실매출', brand: '브랜드별 실매출' };
+    $('rank-title').textContent = titles[S.view] + (S.scope === 'main' ? ' · 메인상품' : '') + (S.cat === 'all' ? '' : ' · ' + S.cat);
     const rows = groupStats();
     const total = rows.reduce((a, g) => a + g.net, 0) || 1;
     const maxShare = rows.length ? rows[0].net / total : 1;
     const anyPrev = rows.some(g => g.prev);
-    let html = '<table><thead><tr><th>#</th><th>' + (S.view === 'product' ? '상품' : S.view === 'brand' ? '브랜드' : '메인상품') + '</th>'
+    let html = '<table><thead><tr><th>#</th><th>' + (S.view === 'product' ? '상품명' : S.view === 'brand' ? '브랜드' : '상품') + '</th>'
       + '<th>실매출</th><th>비중</th><th>증감액</th><th>증감률</th><th>결제건수</th><th>객단가</th><th>객단가 증감</th><th>환불률</th><th>추이</th></tr></thead><tbody>';
     rows.forEach((g, i) => {
       const share = g.net / total;
@@ -757,7 +802,7 @@
       const n = Object.keys(g.items).length;
       html += '<tr data-k="' + esc(g.key) + '"' + (S.sel === g.key ? ' class="sel"' : '') + '>'
         + '<td class="rk">' + (i + 1) + '</td>'
-        + '<td title="' + esc(labelOf(g.key)) + '">' + esc(labelOf(g.key)) + (S.view !== 'product' && n ? '<span class="sub-name">상품 ' + n + '개</span>' : '') + '</td>'
+        + '<td title="' + esc(labelOf(g.key)) + '">' + esc(labelOf(g.key)) + (S.view !== 'product' && n ? '<span class="sub-name">상품명 ' + n + '개' + (S.view === 'main' && MAINS.indexOf(g.key) >= 0 ? ' · 메인' : '') + '</span>' : '') + '</td>'
         + '<td><b>' + won(g.net) + '</b></td>'
         + '<td><span class="share"><i style="width:' + Math.max(2, share / maxShare * 50) + 'px"></i>' + fmt(share * 100, 1) + '%</span></td>'
         + '<td class="chg ' + (anyPrev ? cls(diff) : 'flat') + '">' + (anyPrev ? signed(diff, short) : '-') + '</td>'
@@ -780,7 +825,9 @@
 
   // 8) 메인상품 Top 5 추이
   function renderTop5(groups) {
-    const rows = groups.slice(0, 5);
+    const picked = groups.filter(g => MAINS.indexOf(g.key) >= 0);
+    const rows = (picked.length ? picked : groups).slice(0, 5);
+    $('top5-note').textContent = picked.length ? '선택한 메인상품 ' + Math.min(picked.length, 5) + '개' + (picked.length > 5 ? ' (상위 5개만 표시)' : '') : '선택한 메인상품이 이 범위에 없어 상위 5개 상품을 표시합니다';
     const colors = ['#6D28D9', '#A78BFA', '#111827', '#9CA3AF', '#DDD6FE'];
     const keys = periodsBetween(S.from, S.to, S.unit);
     if (!rows.length) { $('top5').innerHTML = '<div class="loading">데이터 없음</div>'; $('top5-legend').innerHTML = ''; return; }
@@ -897,6 +944,10 @@
 
   // ---------- 시작 ----------
   buildMetricSeg();
+  bindSeg('seg-scope', 'scope');
+  $('pick-btn').onclick = () => $('picker').classList.toggle('open');
+  $('pick-close').onclick = () => $('picker').classList.remove('open');
+  $('pick-default').onclick = () => { MAINS = MAIN_DEFAULT.slice(); store.set('store_main_products', JSON.stringify(MAINS)); buildPicker(); render(); };
   bindSeg('seg-unit', 'unit');
   bindSeg('seg-view', 'view');
   $('presets').querySelectorAll('button').forEach(b => { b.onclick = () => setPreset(b.dataset.p); });
