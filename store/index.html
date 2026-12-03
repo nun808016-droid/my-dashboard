@@ -7,15 +7,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root {
-    --main: #6D28D9;
-    --main-mid: #A78BFA;
-    --main-light: #EDE9FE;
-    --text: #111827;
-    --sub: #6B7280;
-    --line: #E5E7EB;
-    --bg-soft: #F9FAFB;
-    --up: #059669;
-    --down: #DC2626;
+    --main: #6D28D9; --main-mid: #A78BFA; --main-soft: #C4B5FD; --main-light: #EDE9FE;
+    --text: #111827; --sub: #6B7280; --line: #E5E7EB; --bg-soft: #F9FAFB;
+    --up: #059669; --down: #DC2626;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Pretendard', -apple-system, sans-serif; background: #fff; color: var(--text); padding: 32px 24px 48px; }
@@ -26,8 +20,9 @@
   .error { display: none; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; }
   .note { font-size: 12px; color: var(--sub); }
   button { font-family: inherit; cursor: pointer; }
+  .eyebrow { font-size: 12px; font-weight: 700; color: var(--main); letter-spacing: .02em; margin: 28px 0 10px; }
 
-  /* 잠금 화면 */
+  /* 잠금 */
   .lock { max-width: 360px; margin: 80px auto; text-align: center; }
   .lock h2 { font-size: 20px; margin-bottom: 8px; }
   .lock p { font-size: 14px; color: var(--sub); margin-bottom: 20px; }
@@ -36,49 +31,75 @@
   .btn.ghost { background: #fff; color: var(--text); border: 1px solid var(--line); width: auto; padding: 8px 12px; font-size: 13px; font-weight: 500; }
 
   /* 조건 바 */
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 16px; background: var(--bg-soft); border-radius: 14px; margin-bottom: 16px; }
-  .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 16px; background: var(--bg-soft); border-radius: 14px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5; }
+  .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 3px; flex-wrap: wrap; }
   .seg button { border: none; background: none; padding: 7px 12px; border-radius: 7px; font-size: 13px; color: var(--sub); }
   .seg button.on { background: var(--main); color: #fff; font-weight: 600; }
   .ctl-label { font-size: 12px; color: var(--sub); margin-right: 4px; }
-  .range { display: inline-flex; align-items: center; gap: 6px; }
-  .range input { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: #fff; }
+  .range { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .range input, .range select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: #fff; }
   .presets button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--sub); }
   .presets button:hover { color: var(--text); border-color: #9CA3AF; }
-  .range select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: #fff; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
-  .chart-legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .chart-legend i.ln { height: 0; border-top: 2px dashed #9CA3AF; border-radius: 0; width: 16px; vertical-align: 3px; }
 
   /* 카드 */
-  .cards { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
-  .card .label { font-size: 12px; color: var(--sub); margin-bottom: 6px; }
-  .card .value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; }
-  .card .value small { font-size: 13px; font-weight: 500; color: var(--sub); margin-left: 2px; }
+  .cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 10px; min-width: 0; }
   .card.main { border-color: var(--main); }
-  .card.main .value { font-size: 30px; color: var(--main); }
-  .delta { font-size: 12px; font-weight: 600; margin-top: 6px; }
-  .delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.flat { color: var(--sub); }
+  .card .label { font-size: 12px; color: var(--sub); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .value { font-size: 21px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; }
+  .card.main .value { color: var(--main); font-size: 24px; }
+  .card .value small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 2px; }
+  .delta { font-size: 12px; font-weight: 600; margin-top: 4px; min-height: 16px; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.flat { color: var(--sub); font-weight: 400; }
   .delta span { color: var(--sub); font-weight: 400; }
+  .card svg { margin-top: 6px; height: 30px; }
 
   /* 패널 */
   .panel { border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; margin-bottom: 16px; }
-  .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
   .panel h2 { font-size: 16px; font-weight: 700; }
   .panel h2 em { font-style: normal; color: var(--main); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid2 .panel { margin-bottom: 16px; }
   svg { width: 100%; height: auto; display: block; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--sub); margin-bottom: 10px; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .chart-legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .chart-legend i.ln { height: 0; border-top: 2px dashed #9CA3AF; border-radius: 0; width: 16px; vertical-align: 3px; }
+  .chart-legend i.solid { height: 0; border-top: 2.5px solid var(--main); border-radius: 0; width: 16px; vertical-align: 3px; }
+
+  /* 인사이트 */
+  .insights { list-style: none; display: grid; gap: 10px; }
+  .insights li { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; }
+  .insights li .tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--main-light); color: var(--main); height: fit-content; margin-top: 2px; }
+  .insights li .tag.warn { background: #FEE2E2; color: var(--down); }
+  .insights li .tag.good { background: #D1FAE5; color: var(--up); }
+  .insights b { font-weight: 700; }
+
+  /* 요인 분해 */
+  .dec-row { display: grid; grid-template-columns: 96px 1fr 120px; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 12px; }
+  .dec-row .bar-wrap { position: relative; height: 22px; background: var(--bg-soft); border-radius: 6px; }
+  .dec-row .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px solid #D1D5DB; }
+  .dec-row .bar { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; }
+  .dec-row .num { text-align: right; font-weight: 600; white-space: nowrap; }
+  .dec-row .num small { display: block; font-weight: 400; color: var(--sub); font-size: 11px; }
+  .dec-total { border-top: 1px solid var(--line); padding-top: 12px; display: flex; justify-content: space-between; font-size: 14px; }
+
+  /* 증감 Top */
+  .movers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .movers h3 { font-size: 13px; margin-bottom: 8px; }
+  .mv { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid #F3F4F6; font-size: 13px; cursor: pointer; }
+  .mv:hover { background: var(--bg-soft); }
+  .mv .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mv .d { font-weight: 700; text-align: right; }
+  .mv .s { grid-column: 1 / -1; font-size: 11px; color: var(--sub); }
 
   /* 순위 표 */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-height: 560px; overflow-y: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
   th, td { padding: 10px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid #F3F4F6; }
   th { position: sticky; top: 0; background: #fff; font-size: 12px; font-weight: 600; color: var(--sub); border-bottom: 1px solid var(--line); z-index: 1; }
   th:nth-child(2), td:nth-child(2) { text-align: left; }
-  td:nth-child(2) { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  td:nth-child(2) { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
   tbody tr { cursor: pointer; }
   tbody tr:hover { background: var(--bg-soft); }
   tbody tr.sel { background: var(--main-light); }
@@ -90,30 +111,29 @@
   .sub-name { display: block; font-size: 11px; color: var(--sub); }
 
   /* 업로드 */
-  details.upload { border: 1px dashed #C4B5FD; border-radius: 16px; padding: 16px 20px; }
+  details.upload { border: 1px dashed var(--main-soft); border-radius: 16px; padding: 16px 20px; margin-top: 8px; }
   details.upload summary { cursor: pointer; font-weight: 700; font-size: 15px; }
-  .up-body { margin-top: 14px; display: grid; gap: 10px; max-width: 520px; }
+  .up-body { margin-top: 14px; display: grid; gap: 10px; max-width: 560px; }
   .up-body input[type=password], .up-body input[type=file] { font: inherit; font-size: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; width: 100%; background: #fff; }
-  .up-msg { font-size: 13px; line-height: 1.6; white-space: pre-line; }
+  .up-msg { font-size: 13px; line-height: 1.7; white-space: pre-line; }
   .up-msg.ok { color: var(--up); } .up-msg.err { color: var(--down); }
 
   .loading { color: var(--sub); font-size: 14px; padding: 24px 0; text-align: center; }
   .hidden { display: none !important; }
 
-  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 620px) {
+  @media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .grid2, .movers { grid-template-columns: 1fr; } .controls { position: static; } }
+  @media (max-width: 560px) {
     body { padding: 20px 14px 32px; }
     h1 { font-size: 20px; }
     .cards { grid-template-columns: 1fr 1fr; }
-    .card.main { grid-column: 1 / -1; }
-    .controls { padding: 12px; }
+    .dec-row { grid-template-columns: 72px 1fr 96px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <!-- 잠금 화면 -->
   <section class="lock" id="lock">
     <h2>스토어 매출 대시보드</h2>
     <p>고객사 매출 데이터라 조회 코드가 필요합니다.</p>
@@ -122,7 +142,6 @@
     <div class="error" id="lock-err" style="margin-top:12px"></div>
   </section>
 
-  <!-- 본 화면 -->
   <section id="app" class="hidden">
     <header>
       <div>
@@ -135,32 +154,15 @@
     <div class="error" id="error"></div>
 
     <div class="controls">
+      <div><span class="ctl-label">분류</span><span class="seg" id="seg-cat"><button data-v="all">전체</button></span></div>
       <div><span class="ctl-label">단위</span>
-        <span class="seg" id="seg-unit">
-          <button data-v="day">일별</button><button data-v="week">주별</button><button data-v="month">월별</button>
-        </span>
+        <span class="seg" id="seg-unit"><button data-v="day">일별</button><button data-v="week">주별</button><button data-v="month">월별</button></span>
       </div>
-      <div><span class="ctl-label">묶음</span>
-        <span class="seg" id="seg-view">
-          <button data-v="main">메인상품별</button><button data-v="product">상품별</button><button data-v="brand">브랜드별</button>
-        </span>
-      </div>
-      <div><span class="ctl-label">분류</span>
-        <span class="seg" id="seg-cat"><button data-v="all">전체</button></span>
-      </div>
-      <div class="range">
-        <span class="ctl-label">기간</span>
-        <input type="date" id="from"> ~ <input type="date" id="to">
-      </div>
+      <div class="range"><span class="ctl-label">기간</span><input type="date" id="from"> ~ <input type="date" id="to"></div>
       <div class="presets" id="presets">
-        <button data-p="7">최근 7일</button>
-        <button data-p="30">최근 30일</button>
-        <button data-p="month">최근 월</button>
-        <button data-p="365">최근 1년</button>
-        <button data-p="all">전체</button>
+        <button data-p="7">최근 7일</button><button data-p="30">최근 30일</button><button data-p="month">최근 월</button><button data-p="365">최근 1년</button><button data-p="all">전체</button>
       </div>
-      <div class="range">
-        <span class="ctl-label">비교</span>
+      <div class="range"><span class="ctl-label">비교</span>
         <select id="cmp">
           <option value="prev">직전 같은 기간</option>
           <option value="mom">전월 동기간</option>
@@ -172,44 +174,61 @@
       </div>
     </div>
 
-    <section class="cards">
-      <div class="card main"><div class="label">실매출 (판매금액 순)</div><div class="value" id="k-net">-</div><div class="delta" id="d-net"></div></div>
-      <div class="card"><div class="label">결제건수</div><div class="value" id="k-orders">-</div><div class="delta" id="d-orders"></div></div>
-      <div class="card"><div class="label">객단가 (실매출 ÷ 결제건수)</div><div class="value" id="k-aov">-</div><div class="delta" id="d-aov"></div></div>
-      <div class="card"><div class="label">환불률 (금액 기준)</div><div class="value" id="k-ref">-</div><div class="delta" id="d-ref"></div></div>
-      <div class="card"><div class="label" id="l-cvr">구매전환율 (결제 ÷ 방문)</div><div class="value" id="k-cvr">-</div><div class="delta" id="d-cvr"></div></div>
+    <section class="cards" id="cards"></section>
+
+    <div class="eyebrow">요약</div>
+    <section class="panel">
+      <div class="panel-head"><h2>이번 기간 핵심 포인트</h2><span class="note" id="ins-note"></span></div>
+      <ul class="insights" id="insights"></ul>
+    </section>
+
+    <div class="eyebrow">퍼포먼스 관점 · 매출이 왜 변했나</div>
+    <section class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h2>매출 변화 요인 분해</h2><span class="note">실매출 = 방문수 × 구매전환율 × 객단가</span></div>
+        <div id="decomp"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>요일별 평균</h2><span class="note">광고 요일 가중치 참고용</span></div>
+        <div id="dow"></div>
+      </div>
     </section>
 
     <section class="panel">
       <div class="panel-head">
-        <h2>실매출 추이 · <em id="trend-name">스토어 전체</em></h2>
-        <span class="note" id="trend-note"></span>
+        <h2>추이 · <em id="trend-name">스토어 전체</em></h2>
+        <span class="seg" id="seg-metric"></span>
       </div>
-      <div id="trend"><div class="loading">불러오는 중…</div></div>
+      <div id="trend"></div>
+      <div class="note" id="trend-note" style="margin-top:4px"></div>
+    </section>
+
+    <div class="eyebrow">브랜드·상품 관점 · 무엇이 팔렸나</div>
+    <section class="panel">
+      <div class="panel-head"><h2>메인상품 증감 Top 5</h2><span class="note">비교 기간 대비 실매출 증감액 기준 · 누르면 추이로 이동</span></div>
+      <div class="movers" id="movers"></div>
     </section>
 
     <section class="panel">
       <div class="panel-head">
         <h2 id="rank-title">메인상품별 실매출</h2>
-        <span class="note">행을 누르면 위 그래프가 그 항목으로 바뀝니다 · 증감은 위에서 고른 비교 기간 대비</span>
+        <span class="seg" id="seg-view"><button data-v="main">메인상품별</button><button data-v="product">상품별</button><button data-v="brand">브랜드별</button></span>
       </div>
       <div class="table-wrap" id="rank"></div>
+      <div class="note" style="margin-top:8px">행을 누르면 위 추이 그래프가 그 항목으로 바뀝니다. 다시 누르면 전체로 돌아갑니다.</div>
     </section>
 
     <section class="panel">
-      <div class="panel-head">
-        <h2>메인상품 Top 5 추이</h2>
-        <span class="note">선택한 기간 실매출 상위 5개</span>
-      </div>
-      <div class="legend" id="top5-legend"></div>
+      <div class="panel-head"><h2>메인상품 Top 5 추이</h2><span class="note">선택 기간 실매출 상위 5개</span></div>
+      <div class="chart-legend" id="top5-legend" style="margin:0 0 10px"></div>
       <div id="top5"></div>
     </section>
 
     <details class="upload" id="upload">
-      <summary>엑셀 올리기 (스마트스토어 판매분석 파일)</summary>
+      <summary>엑셀 올리기 (스마트스토어 판매분석 파일 · 여러 개 가능)</summary>
       <div class="up-body">
-        <div class="note">판매분석에서 내려받은 엑셀(.xlsx)을 그대로 올리면 됩니다. 같은 날짜·상품은 새 값으로 덮어써서, 기간이 겹쳐도 중복되지 않습니다.</div>
-        <input type="file" id="up-file" accept=".xlsx,.xls,.csv">
+        <div class="note">판매분석에서 내려받은 엑셀을 여러 개 한 번에 골라 올릴 수 있습니다. 같은 날짜·상품은 새 값으로 덮어써서 기간이 겹쳐도 중복되지 않습니다.</div>
+        <input type="file" id="up-file" accept=".xlsx,.xls,.csv" multiple>
         <input type="password" id="up-code" placeholder="업로드 코드" autocomplete="off">
         <button class="btn" id="up-btn">올리기</button>
         <div class="up-msg" id="up-msg"></div>
@@ -224,6 +243,9 @@
   // ===== 연결 정보 =====
   const SUPABASE_URL = 'https://ikekiystqsnxwlhrtuaf.supabase.co';
   const KEY = 'sb_publishable_oFHY4cmgLGRl_CH04bQmVQ_iaWXoubg';
+  // 인사이트 기준값 (조절 가능)
+  const REFUND_ALERT = 8;      // 환불률이 이 % 이상이면 경고
+  const REFUND_JUMP = 1.5;     // 비교 대비 이만큼 %p 오르면 경고
   // =====================
 
   const { createClient } = supabase;
@@ -240,22 +262,25 @@
     if (a >= 1e4) return fmt(n / 1e4, a >= 1e6 ? 0 : 1) + '만';
     return fmt(n);
   };
+  const signed = (n, f) => (n > 0 ? '+' : n < 0 ? '−' : '') + f(Math.abs(n));
+  const pctChg = (a, b) => b ? (a - b) / b * 100 : null;
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del(k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
 
-  // 날짜 도우미 (UTC 기준 문자열 계산)
+  // ---------- 날짜 ----------
   const tm = d => Date.parse(d + 'T00:00:00Z');
   const ymd = t => new Date(t).toISOString().slice(0, 10);
   const addDays = (d, n) => ymd(tm(d) + n * DAY);
   const daysBetween = (a, b) => Math.round((tm(b) - tm(a)) / DAY) + 1;
+  const dow = d => (new Date(tm(d)).getUTCDay() + 6) % 7;   // 0=월
+  const DOW = ['월', '화', '수', '목', '금', '토', '일'];
   function periodKey(d, u) {
     if (u === 'day') return d;
     if (u === 'month') return d.slice(0, 7);
-    const wd = (new Date(tm(d)).getUTCDay() + 6) % 7;   // 월요일 시작
-    return ymd(tm(d) - wd * DAY);
+    return addDays(d, -dow(d));
   }
   function periodLabel(k, u) {
     if (u === 'month') return k.slice(2, 4) + '.' + k.slice(5, 7);
@@ -270,134 +295,31 @@
     }
     return keys;
   }
-
-  // 상태
-  let RAW = [];      // {d, no, orders, refunds, gross, net, ref, qty, visits}
-  let MAP = {};      // no -> {name, main, brand}
-  let MIN = null, MAX = null;
-  const S = { unit: 'day', view: 'main', cat: 'all', cmp: 'prev', from: null, to: null, cfrom: null, cto: null, sel: null };
-  const catOk = no => S.cat === 'all' || ((MAP[no] && MAP[no].cat) || '미분류') === S.cat;
-
-  const nameOf = no => (MAP[no] && MAP[no].name) || no;
-  function groupOf(no) {
-    if (S.view === 'product') return no;
-    const m = MAP[no];
-    if (S.view === 'brand') return (m && m.brand) || '미분류';
-    return (m && m.main) || nameOf(no);
-  }
-  const labelOf = key => S.view === 'product' ? nameOf(key) : key;
-
-  // ---------- 잠금 / 불러오기 ----------
-  async function unlock(code) {
-    $('lock-err').style.display = 'none';
-    $('lock-btn').disabled = true;
-    $('lock-btn').textContent = '확인 중…';
-    const { data, error } = await db.rpc('get_store_data', { p_pass: code });
-    $('lock-btn').disabled = false;
-    $('lock-btn').textContent = '열기';
-    if (error) {
-      store.del('store_view_code');
-      $('lock').classList.remove('hidden');
-      $('app').classList.add('hidden');
-      $('lock-err').style.display = 'block';
-      $('lock-err').textContent = /코드/.test(error.message) ? '코드가 맞지 않습니다.' : '불러오기 오류: ' + error.message;
-      return false;
-    }
-    store.set('store_view_code', code);
-    ingest(data);
-    $('lock').classList.add('hidden');
-    $('app').classList.remove('hidden');
-    return true;
-  }
-
-  function ingest(data) {
-    MAP = {};
-    (data.map || []).forEach(m => { MAP[m[0]] = { name: m[1], main: m[2], brand: m[3], cat: m[4] || '미분류' }; });
-    buildCats();
-    RAW = (data.sales || []).map(r => ({
-      d: r[0], no: r[1], orders: +r[2], refunds: +r[3], gross: +r[4], net: +r[5], ref: +r[6], qty: +r[7], visits: +r[8]
-    }));
-    if (!RAW.length) {
-      $('error').style.display = 'block';
-      $('error').innerHTML = '아직 올라온 데이터가 없습니다. 맨 아래 <b>엑셀 올리기</b>에서 판매분석 파일을 올려 주세요.';
-      $('upload').open = true;
-      $('updated').textContent = '데이터 없음';
-      ['trend', 'rank', 'top5'].forEach(id => { $(id).innerHTML = ''; });
-      return;
-    }
-    $('error').style.display = 'none';
-    const prevMax = MAX;
-    MIN = RAW[0].d; MAX = RAW[RAW.length - 1].d;
-    RAW.forEach(r => { if (r.d < MIN) MIN = r.d; if (r.d > MAX) MAX = r.d; });
-    $('from').min = $('to').min = MIN;
-    $('from').max = $('to').max = MAX;
-    if (!S.from || S.from < MIN || S.to > MAX || (prevMax && MAX > prevMax)) setPreset('month', false);   // 새 달이 올라오면 최신 월로 이동
-    $('updated').textContent = '데이터 ' + MIN + ' ~ ' + MAX + ' · 상품 ' + Object.keys(MAP).length + '개';
-    render();
-  }
-
-  // ---------- 조건 ----------
-  function setPreset(p, rerender = true) {
-    if (!MAX) return;
-    let from = MIN, to = MAX;
-    if (p === '7') from = addDays(MAX, -6);
-    else if (p === '30') from = addDays(MAX, -29);
-    else if (p === '365') from = addDays(MAX, -364);
-    else if (p === 'month') from = MAX.slice(0, 8) + '01';
-    if (from < MIN) from = MIN;
-    S.from = from; S.to = to;
-    $('from').value = from; $('to').value = to;
-    if (rerender) render();
-  }
-
-  function bindSeg(id, key) {
-    $(id).querySelectorAll('button').forEach(b => {
-      b.onclick = () => { S[key] = b.dataset.v; if (key !== 'unit') S.sel = null; render(); };
-    });
-  }
-
-  function buildCats() {
-    const order = c => c === '코스메틱' ? 0 : c === '메디컬' ? 1 : c === '미분류' ? 9 : 5;
-    const cats = [...new Set(Object.values(MAP).map(m => m.cat))].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
-    if (S.cat !== 'all' && cats.indexOf(S.cat) < 0) S.cat = 'all';
-    $('seg-cat').innerHTML = '<button data-v="all">전체</button>' + cats.map(c => '<button data-v="' + esc(c) + '">' + esc(c) + '</button>').join('');
-    bindSeg('seg-cat', 'cat');
-  }
-
-  function syncControls() {
-    [['seg-unit', 'unit'], ['seg-view', 'view'], ['seg-cat', 'cat']].forEach(([id, key]) => {
-      $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
-    });
-    $('cmp').value = S.cmp;
-    $('cmp-custom').classList.toggle('hidden', S.cmp !== 'custom');
-    const [a, b] = compareRange();
-    $('cmp-label').textContent = a.slice(2).replace(/-/g, '.') + ' ~ ' + b.slice(2).replace(/-/g, '.');
-  }
-
-  // ---------- 집계 ----------
-  const inRange = (r, a, b) => r.d >= a && r.d <= b;
-  function sumRows(rows) {
-    const t = { orders: 0, gross: 0, net: 0, ref: 0, visits: 0 };
-    rows.forEach(r => { t.orders += r.orders; t.gross += r.gross; t.net += r.net; t.ref += r.ref; t.visits += r.visits; });
-    return t;
-  }
-  function storeRows(a, b) {
-    if (S.cat === 'all') {
-      const all = RAW.filter(r => r.no === 'ALL' && inRange(r, a, b));
-      if (all.length) return all;
-    }
-    return RAW.filter(r => r.no !== 'ALL' && catOk(r.no) && inRange(r, a, b));
-  }
-
-  // 비교 기간: 직전 같은 기간 / 전월 동기간 / 전년 동기간 / 직접 선택
   const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   function shiftMonth(d, n) {
     let y = +d.slice(0, 4), m = +d.slice(5, 7) + n;
     while (m < 1) { m += 12; y--; }
     while (m > 12) { m -= 12; y++; }
-    const day = Math.min(+d.slice(8, 10), lastDay(y, m));
-    return y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(+d.slice(8, 10), lastDay(y, m))).padStart(2, '0');
   }
+
+  // ---------- 상태 ----------
+  let RAW = [], MAP = {}, MIN = null, MAX = null, HAS_ALL = false;
+  const S = { unit: 'day', view: 'main', cat: 'all', cmp: 'prev', metric: 'net', from: null, to: null, cfrom: null, cto: null, sel: null };
+
+  const nameOf = no => (MAP[no] && MAP[no].name) || no;
+  const catOf = no => (MAP[no] && MAP[no].cat) || '미분류';
+  const catOk = no => S.cat === 'all' || catOf(no) === S.cat;
+  function groupOf(no, view) {
+    view = view || S.view;
+    if (view === 'product') return no;
+    const m = MAP[no];
+    if (view === 'brand') return (m && m.brand) || '미분류';
+    return (m && m.main) || nameOf(no);
+  }
+  const labelOf = key => S.view === 'product' ? nameOf(key) : key;
+  const scopeName = () => S.cat === 'all' ? '스토어 전체' : S.cat + ' 전체';
+
   function compareRange() {
     if (S.cmp === 'custom' && S.cfrom && S.cto) return S.cfrom <= S.cto ? [S.cfrom, S.cto] : [S.cto, S.cfrom];
     if (S.cmp === 'mom' || S.cmp === 'yoy') {
@@ -412,246 +334,480 @@
   }
   const cmpName = () => ({ prev: '직전 기간', mom: '전월 동기간', yoy: '전년 동기간', custom: '비교 기간' })[S.cmp];
 
+  // ---------- 집계 ----------
+  const inRange = (r, a, b) => r.d >= a && r.d <= b;
+  // 분류 범위(+선택 항목) 행 고르기. 전체 + 선택 없음이면 스토어 합계 행(ALL) 사용
+  function scopeFn(withSel) {
+    const sel = withSel ? S.sel : null;
+    if (S.cat === 'all' && sel === null && HAS_ALL) return r => r.no === 'ALL';
+    return r => r.no !== 'ALL' && catOk(r.no) && (sel === null || groupOf(r.no) === sel);
+  }
+  const zero = () => ({ net: 0, orders: 0, visits: 0, gross: 0, ref: 0, days: 0, has: false });
+  function add(t, r) { t.net += r.net; t.orders += r.orders; t.visits += r.visits; t.gross += r.gross; t.ref += r.ref; t.has = true; }
+  function totals(fn, a, b) {
+    const t = zero();
+    RAW.forEach(r => { if (inRange(r, a, b) && fn(r)) add(t, r); });
+    t.days = daysBetween(a, b);
+    return t;
+  }
+  function byPeriod(fn, a, b) {
+    const keys = periodsBetween(a, b, S.unit), acc = {};
+    keys.forEach(k => { acc[k] = zero(); });
+    RAW.forEach(r => { if (inRange(r, a, b) && fn(r)) add(acc[periodKey(r.d, S.unit)], r); });
+    return keys.map(k => ({ k, t: acc[k] }));
+  }
+
+  const METRICS = {
+    net:    { label: '실매출',   kind: 'bar',  val: t => t.net,    fmt: won, short: short },
+    orders: { label: '결제건수', kind: 'bar',  val: t => t.orders, fmt: n => fmt(n) + '건', short: n => fmt(n) },
+    aov:    { label: '객단가',   kind: 'line', val: t => t.orders ? t.net / t.orders : null, fmt: won, short: short },
+    visits: { label: '방문수',   kind: 'bar',  val: t => t.visits, fmt: n => fmt(n) + '회', short: short },
+    cvr:    { label: '구매전환율', kind: 'line', ratio: true, val: t => t.visits ? t.orders / t.visits * 100 : null, fmt: n => fmt(n, 2) + '%', short: n => fmt(n, 1) + '%' },
+    ref:    { label: '환불률',   kind: 'line', ratio: true, lowerBetter: true, val: t => t.gross ? t.ref / t.gross * 100 : null, fmt: n => fmt(n, 1) + '%', short: n => fmt(n, 1) + '%' }
+  };
+
+  // ---------- 잠금 / 불러오기 ----------
+  async function unlock(code) {
+    $('lock-err').style.display = 'none';
+    $('lock-btn').disabled = true; $('lock-btn').textContent = '확인 중…';
+    const { data, error } = await db.rpc('get_store_data', { p_pass: code });
+    $('lock-btn').disabled = false; $('lock-btn').textContent = '열기';
+    if (error) {
+      store.del('store_view_code');
+      $('lock').classList.remove('hidden'); $('app').classList.add('hidden');
+      $('lock-err').style.display = 'block';
+      $('lock-err').textContent = /코드/.test(error.message) ? '코드가 맞지 않습니다.' : '불러오기 오류: ' + error.message;
+      return false;
+    }
+    store.set('store_view_code', code);
+    ingest(data);
+    $('lock').classList.add('hidden'); $('app').classList.remove('hidden');
+    return true;
+  }
+
+  function ingest(data) {
+    MAP = {};
+    (data.map || []).forEach(m => { MAP[m[0]] = { name: m[1], main: m[2], brand: m[3], cat: m[4] || '미분류' }; });
+    RAW = (data.sales || []).map(r => ({ d: r[0], no: r[1], orders: +r[2], refunds: +r[3], gross: +r[4], net: +r[5], ref: +r[6], qty: +r[7], visits: +r[8] }));
+    buildCats();
+    if (!RAW.length) {
+      $('error').style.display = 'block';
+      $('error').innerHTML = '아직 올라온 데이터가 없습니다. 맨 아래 <b>엑셀 올리기</b>에서 판매분석 파일을 올려 주세요.';
+      $('upload').open = true; $('updated').textContent = '데이터 없음';
+      return;
+    }
+    $('error').style.display = 'none';
+    HAS_ALL = RAW.some(r => r.no === 'ALL');
+    const prevMax = MAX;
+    MIN = RAW[0].d; MAX = RAW[0].d;
+    RAW.forEach(r => { if (r.d < MIN) MIN = r.d; if (r.d > MAX) MAX = r.d; });
+    ['from', 'to', 'cfrom', 'cto'].forEach(id => { $(id).min = MIN; $(id).max = MAX; });
+    if (!S.from || S.from < MIN || S.to > MAX || (prevMax && MAX > prevMax)) setPreset('month', false);   // 새 달이 올라오면 최신 월로 이동
+    $('updated').textContent = '데이터 ' + MIN + ' ~ ' + MAX + ' · 상품 ' + Object.keys(MAP).length + '개';
+    render();
+  }
+
+  // ---------- 조건 ----------
+  function setPreset(p, rerender = true) {
+    if (!MAX) return;
+    let from = MIN;
+    if (p === '7') from = addDays(MAX, -6);
+    else if (p === '30') from = addDays(MAX, -29);
+    else if (p === 'month') from = MAX.slice(0, 8) + '01';
+    else if (p === '365') from = addDays(MAX, -364);
+    if (from < MIN) from = MIN;
+    S.from = from; S.to = MAX;
+    $('from').value = S.from; $('to').value = S.to;
+    if (rerender) render();
+  }
+  function bindSeg(id, key) {
+    $(id).querySelectorAll('button').forEach(b => {
+      b.onclick = () => { S[key] = b.dataset.v; if (key === 'cat' || key === 'view') S.sel = null; render(); };
+    });
+  }
+  function buildCats() {
+    const order = c => c === '코스메틱' ? 0 : c === '메디컬' ? 1 : c === '의약외품' ? 2 : c === '미분류' ? 9 : 5;
+    const cats = [...new Set(Object.values(MAP).map(m => m.cat))].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+    if (S.cat !== 'all' && cats.indexOf(S.cat) < 0) S.cat = 'all';
+    $('seg-cat').innerHTML = '<button data-v="all">전체</button>' + cats.map(c => '<button data-v="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    bindSeg('seg-cat', 'cat');
+  }
+  function syncControls() {
+    [['seg-unit', 'unit'], ['seg-view', 'view'], ['seg-cat', 'cat'], ['seg-metric', 'metric']].forEach(([id, key]) => {
+      $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
+    });
+    $('cmp').value = S.cmp;
+    $('cmp-custom').classList.toggle('hidden', S.cmp !== 'custom');
+    const [a, b] = compareRange();
+    $('cmp-label').textContent = a.slice(2).replace(/-/g, '.') + ' ~ ' + b.slice(2).replace(/-/g, '.');
+  }
+
   // ---------- 그리기 ----------
   function render() {
     if (!RAW.length || !S.from) return;
     if (S.from > S.to) { const t = S.from; S.from = S.to; S.to = t; $('from').value = S.from; $('to').value = S.to; }
     syncControls();
-    renderCards();
-    renderTrend();
-    renderRank();
-    renderTop5();
-  }
-
-  function delta(el, cur, prev, opts = {}) {
-    const e = $(el);
-    if (prev == null || (!opts.ratio && !prev)) { e.className = 'delta flat'; e.innerHTML = '<span>비교 기간 데이터 없음</span>'; return; }
-    let diff, txt;
-    if (opts.ratio) { diff = cur - prev; txt = (diff >= 0 ? '+' : '') + fmt(diff, 2) + '%p'; }
-    else { diff = (cur - prev) / prev * 100; txt = (diff >= 0 ? '+' : '') + fmt(diff, 1) + '%'; }
-    const good = opts.lowerBetter ? diff < 0 : diff > 0;
-    e.className = 'delta ' + (Math.abs(diff) < 0.05 ? 'flat' : good ? 'up' : 'down');
-    e.innerHTML = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + txt + ' <span>' + cmpName() + ' 대비</span>';
-  }
-
-  function renderCards() {
-    const [pa, pb] = compareRange();
-    const c = sumRows(storeRows(S.from, S.to));
-    const pRows = storeRows(pa, pb);
-    const p = pRows.length ? sumRows(pRows) : null;
-
-    const aov = c.orders ? c.net / c.orders : 0;
-    const refRate = c.gross ? c.ref / c.gross * 100 : 0;
-    const cvr = c.visits ? c.orders / c.visits * 100 : 0;
-
-    $('k-net').innerHTML = fmt(c.net) + '<small>원</small>';
-    $('k-orders').innerHTML = fmt(c.orders) + '<small>건</small>';
-    $('k-aov').innerHTML = fmt(aov) + '<small>원</small>';
-    $('k-ref').innerHTML = fmt(refRate, 1) + '<small>%</small>';
-    $('k-cvr').innerHTML = c.visits ? fmt(cvr, 2) + '<small>%</small>' : '-';
-    $('l-cvr').textContent = S.cat === 'all' ? '구매전환율 (결제 ÷ 방문)' : '구매전환율 (상품별 방문 합 기준)';
-
-    if (!p) { ['d-net', 'd-orders', 'd-aov', 'd-ref', 'd-cvr'].forEach(id => { $(id).className = 'delta flat'; $(id).innerHTML = '<span>비교 기간 데이터 없음</span>'; }); return; }
-    delta('d-net', c.net, p.net);
-    delta('d-orders', c.orders, p.orders);
-    delta('d-aov', aov, p.orders ? p.net / p.orders : 0);
-    delta('d-ref', refRate, p.gross ? p.ref / p.gross * 100 : 0, { ratio: true, lowerBetter: true });
-    if (c.visits && p.visits) delta('d-cvr', cvr, p.orders / p.visits * 100, { ratio: true });
-    else { $('d-cvr').className = 'delta flat'; $('d-cvr').innerHTML = ''; }
-  }
-
-  function seriesFor(filterFn, a, b) {
-    const keys = periodsBetween(a, b, S.unit);
-    const acc = {}; keys.forEach(k => { acc[k] = 0; });
-    RAW.forEach(r => { if (inRange(r, a, b) && filterFn(r)) acc[periodKey(r.d, S.unit)] += r.net; });
-    return keys.map(k => ({ k, v: acc[k] }));
-  }
-
-  function renderTrend() {
-    const hasAll = S.cat === 'all' && RAW.some(r => r.no === 'ALL');
-    const pick = S.sel === null
-      ? (r => hasAll ? r.no === 'ALL' : (r.no !== 'ALL' && catOk(r.no)))
-      : (r => r.no !== 'ALL' && catOk(r.no) && groupOf(r.no) === S.sel);
     const [ca, cb] = compareRange();
-    const series = seriesFor(pick, S.from, S.to);
-    const comp = seriesFor(pick, ca, cb);
-    const name = S.sel !== null ? labelOf(S.sel) : S.cat === 'all' ? '스토어 전체' : S.cat + ' 전체';
-    $('trend-name').textContent = name;
-
-    let note = '';
-    if (S.unit === 'week' && (periodKey(S.from, 'week') !== S.from || addDays(periodKey(S.to, 'week'), 6) !== S.to)) note = '처음·마지막 주는 선택 기간에 든 날만 합산';
-    if (S.unit === 'month' && (S.from.slice(8) !== '01' || addDays(S.to, 1).slice(8) !== '01')) note = '처음·마지막 달은 선택 기간에 든 날만 합산';
-    $('trend-note').textContent = (S.sel !== null ? '전체로 돌아가려면 표에서 같은 행을 다시 누르세요. ' : '') + note;
-
-    $('trend').innerHTML = barChart(series, comp);
+    const fn = scopeFn(false);
+    const cur = totals(fn, S.from, S.to), prev = totals(fn, ca, cb);
+    const groups = groupStats('main');
+    renderCards(cur, prev, fn);
+    renderInsights(cur, prev, groups);
+    renderDecomp(cur, prev);
+    renderDow(fn);
+    renderTrend();
+    renderMovers(groups);
+    renderRank();
+    renderTop5(groups);
   }
 
-  function niceMax(v) {
-    if (v <= 0) return 1;
-    const mag = Math.pow(10, Math.floor(Math.log10(v)));
-    const n = v / mag;
+  // 1) 카드 6개
+  function renderCards(cur, prev, fn) {
+    const series = byPeriod(fn, S.from, S.to);
+    const keys = ['net', 'orders', 'aov', 'visits', 'cvr', 'ref'];
+    $('cards').innerHTML = keys.map(k => {
+      const m = METRICS[k], v = m.val(cur), p = prev.has ? m.val(prev) : null;
+      let label = m.label;
+      if (k === 'cvr' && !(S.cat === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
+      if (k === 'visits' && !(S.cat === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
+      let d = '<div class="delta flat">' + (prev.has ? '' : '비교 데이터 없음') + '</div>';
+      if (v != null && p != null && (m.ratio || p)) {
+        const diff = m.ratio ? v - p : (v - p) / p * 100;
+        const good = m.lowerBetter ? diff < 0 : diff > 0;
+        const cls = Math.abs(diff) < 0.05 ? 'flat' : good ? 'up' : 'down';
+        d = '<div class="delta ' + cls + '">' + (cls === 'flat' ? '변화 없음 ' : (diff > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(diff), m.ratio ? 2 : 1) + (m.ratio ? '%p ' : '% ')) + '<span>' + cmpName() + '</span></div>';
+      }
+      const vals = series.map(s => m.val(s.t));
+      return '<div class="card' + (k === 'net' ? ' main' : '') + '"><div class="label">' + esc(label) + '</div>'
+        + '<div class="value">' + (v == null ? '-' : esc(m.fmt(v)).replace(/(원|건|회|%)$/, '<small>$1</small>')) + '</div>'
+        + d + miniLine(vals, k === 'net' ? '#6D28D9' : '#A78BFA') + '</div>';
+    }).join('');
+  }
+  function miniLine(vals, color) {
+    const W = 160, H = 30, p = 3;
+    const nums = vals.filter(v => v != null);
+    if (nums.length < 2) return '<svg viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+    const max = Math.max(...nums), min = Math.min(...nums), rg = max - min || 1;
+    const x = i => p + (W - p * 2) * i / (vals.length - 1);
+    const y = v => H - p - (v - min) / rg * (H - p * 2);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path d="' + pathFor(vals, x, y) + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function pathFor(vals, x, y) {
+    let d = '', pen = false;
+    vals.forEach((v, i) => {
+      if (v == null) { pen = false; return; }
+      d += (pen ? ' L ' : ' M ') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+      pen = true;
+    });
+    return d.trim();
+  }
+
+  // 2) 인사이트 (규칙 기반 문장)
+  function renderInsights(cur, prev, groups) {
+    const li = [];
+    const say = (tag, cls, html) => li.push('<li><span class="tag ' + cls + '">' + tag + '</span><span>' + html + '</span></li>');
+    const aov = cur.orders ? cur.net / cur.orders : 0;
+    $('ins-note').textContent = scopeName() + ' · ' + S.from.slice(5).replace('-', '/') + '~' + S.to.slice(5).replace('-', '/') + ' vs ' + cmpName();
+
+    if (prev.has && prev.net) {
+      const c = pctChg(cur.net, prev.net);
+      const dec = decompose(cur, prev);
+      let driver = '';
+      if (dec) {
+        const top = dec.parts.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+        driver = ' 가장 큰 요인은 <b>' + top.name + '</b>(' + signed(top.v, short) + '원)입니다.';
+      }
+      say('매출', c >= 0 ? 'good' : 'warn', '실매출 <b>' + won(cur.net) + '</b>, ' + cmpName() + ' 대비 <b>' + signed(c, n => fmt(n, 1)) + '%</b> (' + signed(cur.net - prev.net, short) + '원).' + driver);
+      const pa = prev.orders ? prev.net / prev.orders : 0;
+      if (pa) say('객단가', 'info', '객단가 <b>' + won(aov) + '</b> (' + signed(pctChg(aov, pa), n => fmt(n, 1)) + '%), 결제건수 <b>' + fmt(cur.orders) + '건</b> (' + signed(pctChg(cur.orders, prev.orders) || 0, n => fmt(n, 1)) + '%). '
+        + (Math.abs(pctChg(aov, pa)) > Math.abs(pctChg(cur.orders, prev.orders) || 0) ? '건수보다 <b>객단가</b> 변화가 매출에 더 크게 작용했습니다.' : '객단가보다 <b>건수</b> 변화가 매출에 더 크게 작용했습니다.'));
+    } else {
+      say('매출', 'info', '실매출 <b>' + won(cur.net) + '</b>, 결제 <b>' + fmt(cur.orders) + '건</b>, 객단가 <b>' + won(aov) + '</b>. 비교 기간 데이터가 없어 증감은 이전 달 파일을 올리면 표시됩니다.');
+    }
+
+    const withPrev = groups.filter(g => g.prev || g.net);
+    if (prev.has && withPrev.length) {
+      const up = withPrev.slice().sort((a, b) => (b.net - b.prev) - (a.net - a.prev))[0];
+      const dn = withPrev.slice().sort((a, b) => (a.net - a.prev) - (b.net - b.prev))[0];
+      if (up && up.net - up.prev > 0) say('상승', 'good', '<b>' + esc(up.key) + '</b> ' + signed(up.net - up.prev, short) + '원' + (up.prev ? ' (' + signed(pctChg(up.net, up.prev), n => fmt(n, 0)) + '%)' : ' (신규 매출)') + ' — 이번 기간 매출을 가장 많이 끌어올린 메인상품입니다.');
+      if (dn && dn.net - dn.prev < 0) say('하락', 'warn', '<b>' + esc(dn.key) + '</b> ' + signed(dn.net - dn.prev, short) + '원 (' + signed(pctChg(dn.net, dn.prev), n => fmt(n, 0)) + '%) — 소재·노출·가격 변화 여부 점검이 필요합니다.');
+    }
+
+    const sorted = groups.slice().sort((a, b) => b.net - a.net);
+    const total = sorted.reduce((s, g) => s + g.net, 0);
+    if (total && sorted.length >= 3) {
+      const top3 = sorted.slice(0, 3);
+      const sh = top3.reduce((s, g) => s + g.net, 0) / total * 100;
+      say('집중도', 'info', '상위 3개 메인상품(' + top3.map(g => esc(g.key)).join(', ') + ')이 실매출의 <b>' + fmt(sh, 1) + '%</b>를 차지합니다.' + (sh >= 60 ? ' 매출이 소수 상품에 몰려 있어 해당 상품의 재고·광고 변동에 민감합니다.' : ''));
+    }
+
+    const rr = cur.gross ? cur.ref / cur.gross * 100 : 0;
+    const pr = prev.has && prev.gross ? prev.ref / prev.gross * 100 : null;
+    if (rr >= REFUND_ALERT || (pr != null && rr - pr >= REFUND_JUMP)) {
+      const worst = groups.slice().sort((a, b) => b.ref - a.ref)[0];
+      say('환불', 'warn', '환불률 <b>' + fmt(rr, 1) + '%</b>' + (pr != null ? ' (' + signed(rr - pr, n => fmt(n, 1)) + '%p)' : '') + (worst && worst.ref ? '. 환불액이 가장 큰 상품은 <b>' + esc(worst.key) + '</b>(' + won(worst.ref) + ')입니다.' : '.'));
+    }
+
+    const dw = dowStats(scopeFn(false));
+    const valid = dw.filter(d => d.n);
+    if (valid.length >= 7) {
+      const hi = valid.slice().sort((a, b) => b.avg - a.avg)[0], lo = valid.slice().sort((a, b) => a.avg - b.avg)[0];
+      if (lo.avg > 0) say('요일', 'info', '<b>' + DOW[hi.i] + '요일</b> 평균 실매출이 가장 높고(' + won(hi.avg) + '), <b>' + DOW[lo.i] + '요일</b>이 가장 낮습니다(' + won(lo.avg) + ', ' + fmt(hi.avg / lo.avg, 1) + '배 차이). 광고 예산 요일 배분 참고용입니다.');
+    }
+    $('insights').innerHTML = li.join('');
+  }
+
+  // 3) 요인 분해 (LMDI: 방문수·전환율·객단가 효과의 합 = 매출 변화)
+  function decompose(cur, prev) {
+    if (!(cur.net > 0 && prev.net > 0 && cur.visits > 0 && prev.visits > 0 && cur.orders > 0 && prev.orders > 0)) return null;
+    const L = (a, b) => a === b ? a : (a - b) / (Math.log(a) - Math.log(b));
+    const w = L(cur.net, prev.net);
+    const V = [cur.visits, prev.visits], C = [cur.orders / cur.visits, prev.orders / prev.visits], A = [cur.net / cur.orders, prev.net / prev.orders];
+    return {
+      diff: cur.net - prev.net,
+      parts: [
+        { name: '방문수', v: w * Math.log(V[0] / V[1]), sub: fmt(V[1]) + ' → ' + fmt(V[0]) + '회' },
+        { name: '구매전환율', v: w * Math.log(C[0] / C[1]), sub: fmt(C[1] * 100, 2) + ' → ' + fmt(C[0] * 100, 2) + '%' },
+        { name: '객단가', v: w * Math.log(A[0] / A[1]), sub: won(A[1]) + ' → ' + won(A[0]) }
+      ]
+    };
+  }
+  function renderDecomp(cur, prev) {
+    const dec = prev.has ? decompose(cur, prev) : null;
+    if (!dec) { $('decomp').innerHTML = '<div class="loading">비교 기간 데이터(방문수 포함)가 있어야 계산됩니다.</div>'; return; }
+    const maxAbs = Math.max(...dec.parts.map(p => Math.abs(p.v)), 1);
+    let html = '';
+    dec.parts.forEach(p => {
+      const w = Math.abs(p.v) / maxAbs * 50;
+      const left = p.v >= 0 ? 50 : 50 - w;
+      html += '<div class="dec-row"><span>' + p.name + '</span>'
+        + '<div class="bar-wrap"><div class="mid"></div><div class="bar" style="left:' + left + '%;width:' + w + '%;background:' + (p.v >= 0 ? '#34D399' : '#F87171') + '"></div></div>'
+        + '<span class="num">' + signed(p.v, short) + '원<small>' + p.sub + '</small></span></div>';
+    });
+    html += '<div class="dec-total"><span>' + cmpName() + ' ' + won(prev.net) + ' → 선택 기간 ' + won(cur.net) + '</span><b>' + signed(dec.diff, short) + '원</b></div>';
+    if (!(S.cat === 'all' && HAS_ALL)) html += '<div class="note" style="margin-top:8px">분류를 고르면 방문수는 상품별 방문을 합한 값이라, 전체 보기와 기준이 다릅니다.</div>';
+    $('decomp').innerHTML = html;
+  }
+
+  // 4) 요일별 평균
+  function dowStats(fn) {
+    const s = DOW.map((_, i) => ({ i, net: 0, orders: 0, n: 0 }));
+    for (let d = S.from; d <= S.to; d = addDays(d, 1)) s[dow(d)].n++;
+    RAW.forEach(r => { if (inRange(r, S.from, S.to) && fn(r)) { const x = s[dow(r.d)]; x.net += r.net; x.orders += r.orders; } });
+    s.forEach(x => { x.avg = x.n ? x.net / x.n : 0; x.aov = x.orders ? x.net / x.orders : 0; });
+    return s;
+  }
+  function renderDow(fn) {
+    const s = dowStats(fn);
+    const W = 520, H = 220, pad = { top: 24, right: 8, bottom: 44, left: 8 };
+    const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+    const max = Math.max(...s.map(x => x.avg), 1);
+    const slot = cw / 7, bw = slot * 0.56;
+    const best = s.reduce((a, b) => b.avg > a.avg ? b : a, s[0]).i;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="요일별 평균 실매출">';
+    s.forEach(x => {
+      const cx = pad.left + slot * x.i + slot / 2, h = x.avg / max * ch, y = pad.top + ch - h;
+      svg += '<rect x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="5" fill="' + (x.i === best ? '#6D28D9' : '#C4B5FD') + '"><title>' + DOW[x.i] + ' · 평균 ' + won(x.avg) + ' · 객단가 ' + won(x.aov) + '</title></rect>';
+      svg += '<text x="' + cx + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="' + (x.i === best ? 700 : 500) + '" fill="' + (x.i === best ? '#6D28D9' : '#6B7280') + '">' + short(x.avg) + '</text>';
+      svg += '<text x="' + cx + '" y="' + (H - 26) + '" text-anchor="middle" font-size="12" fill="#111827" font-weight="600">' + DOW[x.i] + '</text>';
+      svg += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#9CA3AF">' + short(x.aov) + '</text>';
+    });
+    svg += '</svg>';
+    $('dow').innerHTML = svg + '<div class="chart-legend"><span><i style="background:#C4B5FD"></i>하루 평균 실매출</span><span>아래 회색 숫자 = 요일별 객단가</span></div>';
+  }
+
+  // 5) 추이 (지표 선택)
+  function buildMetricSeg() {
+    $('seg-metric').innerHTML = ['net', 'orders', 'aov', 'visits', 'cvr', 'ref'].map(k => '<button data-v="' + k + '">' + METRICS[k].label + '</button>').join('');
+    bindSeg('seg-metric', 'metric');
+  }
+  function renderTrend() {
+    const fn = scopeFn(true);
+    const [ca, cb] = compareRange();
+    const m = METRICS[S.metric];
+    const cur = byPeriod(fn, S.from, S.to).map(p => ({ k: p.k, v: m.val(p.t) }));
+    const comp = byPeriod(fn, ca, cb).map(p => ({ k: p.k, v: m.val(p.t) }));
+    $('trend-name').textContent = (S.sel !== null ? labelOf(S.sel) : scopeName()) + ' · ' + m.label;
+    let note = '';
+    if (S.unit === 'week' && (dow(S.from) !== 0 || dow(S.to) !== 6)) note = '처음·마지막 주는 선택 기간에 든 날만 합산합니다. ';
+    if (S.unit === 'month' && (S.from.slice(8) !== '01' || addDays(S.to, 1).slice(8) !== '01')) note = '처음·마지막 달은 선택 기간에 든 날만 합산합니다. ';
+    if (S.sel !== null && (S.metric === 'visits' || S.metric === 'cvr')) note += '선택 항목의 방문수는 상품별 방문 합입니다. ';
+    if (comp.length && comp.length !== cur.length) note += '비교 기간과 구간 수가 달라 앞에서부터 순서대로 맞춰 그렸습니다.';
+    $('trend-note').textContent = note;
+    $('trend').innerHTML = chart(cur, comp, m);
+  }
+  function niceStep(raw) {
+    if (raw <= 0) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / mag;
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
   }
-
-  function barChart(series, comp) {
-    comp = comp || [];
-    const W = 760, H = 300, pad = { top: 26, right: 12, bottom: 34, left: 56 };
+  function chart(cur, comp, m) {
+    const W = 760, H = 300, pad = { top: 26, right: 12, bottom: 34, left: 60 };
     const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
-    const max = Math.max(...series.map(s => s.v), ...comp.map(s => s.v), 0);
-    const top = niceMax(max * 1.1) || 1;
-    const y = v => pad.top + ch - (v / top) * ch;
-    const slot = cw / Math.max(series.length, 1);
+    const all = cur.concat(comp).map(s => s.v).filter(v => v != null);
+    let hi = Math.max(...all, 0), lo = 0;
+    if (m.kind === 'line' && all.length) { const mn = Math.min(...all); lo = Math.max(0, mn - (hi - mn) * 0.4); }
+    const step = niceStep((hi - lo) / 4 || hi / 4 || 1);
+    lo = Math.floor(lo / step) * step; hi = Math.ceil((hi * 1.08) / step) * step || step;
+    const y = v => pad.top + ch - (v - lo) / (hi - lo) * ch;
+    const n = Math.max(cur.length, 1), slot = cw / n;
+    const cx = i => pad.left + slot * i + slot / 2;
     const bw = Math.max(2, Math.min(slot * 0.62, 44));
-    const showVal = series.length <= 16;
-    const every = Math.ceil(series.length / 12);
-    const maxV = Math.max(...series.map(s => s.v));
+    const showVal = cur.length <= 16;
+    const every = Math.ceil(cur.length / 12);
+    const nums = cur.map(s => s.v).filter(v => v != null);
+    const peak = nums.length ? Math.max(...nums) : null;
 
-    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="실매출 추이">';
-    for (let i = 0; i <= 4; i++) {
-      const v = top / 4 * i;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(m.label) + ' 추이">';
+    for (let v = lo; v <= hi + step / 2; v += step) {
       svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#F0F1F3"/>';
-      svg += '<text x="' + (pad.left - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#9CA3AF">' + short(v) + '</text>';
+      svg += '<text x="' + (pad.left - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#9CA3AF">' + m.short(v) + '</text>';
     }
-    series.forEach((s, i) => {
-      const cx = pad.left + slot * i + slot / 2;
-      const by = y(s.v);
-      const peak = s.v === maxV && maxV > 0;
-      const cv = comp[i] ? ' / 비교 ' + esc(periodLabel(comp[i].k, S.unit)) + ' ' + won(comp[i].v) : '';
-      svg += '<g><title>' + esc(periodLabel(s.k, S.unit)) + ' · ' + won(s.v) + cv + '</title>'
-        + '<rect x="' + (cx - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + Math.max(0, pad.top + ch - by) + '" rx="' + Math.min(5, bw / 3) + '" fill="' + (peak ? '#6D28D9' : '#C4B5FD') + '"/></g>';
-      if (showVal && s.v > 0) svg += '<text x="' + cx + '" y="' + (by - 6) + '" text-anchor="middle" font-size="11" font-weight="' + (peak ? 700 : 500) + '" fill="' + (peak ? '#6D28D9' : '#6B7280') + '">' + short(s.v) + '</text>';
-      if (i % every === 0 || i === series.length - 1) svg += '<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#6B7280">' + esc(periodLabel(s.k, S.unit)) + '</text>';
+    cur.forEach((s, i) => {
+      const tip = esc(periodLabel(s.k, S.unit)) + ' · ' + (s.v == null ? '-' : m.fmt(s.v)) + (comp[i] ? ' / 비교 ' + esc(periodLabel(comp[i].k, S.unit)) + ' ' + (comp[i].v == null ? '-' : m.fmt(comp[i].v)) : '');
+      if (m.kind === 'bar') {
+        const v = s.v || 0, by = y(v), isPeak = v === peak && v > 0;
+        svg += '<rect x="' + (cx(i) - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + Math.max(0, pad.top + ch - by) + '" rx="' + Math.min(5, bw / 3) + '" fill="' + (isPeak ? '#6D28D9' : '#C4B5FD') + '"><title>' + tip + '</title></rect>';
+        if (showVal && v > 0) svg += '<text x="' + cx(i) + '" y="' + (by - 6) + '" text-anchor="middle" font-size="11" fill="' + (isPeak ? '#6D28D9' : '#6B7280') + '" font-weight="' + (isPeak ? 700 : 500) + '">' + m.short(v) + '</text>';
+      } else if (s.v != null) {
+        svg += '<circle cx="' + cx(i) + '" cy="' + y(s.v) + '" r="' + (cur.length > 40 ? 0 : 3.5) + '" fill="#fff" stroke="#6D28D9" stroke-width="2"><title>' + tip + '</title></circle>';
+        if (showVal) svg += '<text x="' + cx(i) + '" y="' + (y(s.v) - 9) + '" text-anchor="middle" font-size="11" fill="#6D28D9">' + m.short(s.v) + '</text>';
+      }
+      if (i % every === 0 || i === cur.length - 1) svg += '<text x="' + cx(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#6B7280">' + esc(periodLabel(s.k, S.unit)) + '</text>';
     });
-    const cn = Math.min(comp.length, series.length);
-    if (cn) {
-      const cx = i => pad.left + slot * i + slot / 2;
-      svg += '<polyline points="' + comp.slice(0, cn).map((c, i) => cx(i) + ',' + y(c.v)).join(' ') + '" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>';
-      if (cn <= 40) comp.slice(0, cn).forEach((c, i) => {
-        svg += '<circle cx="' + cx(i) + '" cy="' + y(c.v) + '" r="2.8" fill="#fff" stroke="#9CA3AF" stroke-width="1.8"><title>비교 ' + esc(periodLabel(c.k, S.unit)) + ' · ' + won(c.v) + '</title></circle>';
-      });
+    if (m.kind === 'line') svg += '<path d="' + pathFor(cur.map(s => s.v), cx, y) + '" fill="none" stroke="#6D28D9" stroke-width="2.5" stroke-linejoin="round"/>';
+    const cn = Math.min(comp.length, cur.length);
+    if (cn) svg += '<path d="' + pathFor(comp.slice(0, cn).map(s => s.v), cx, y) + '" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>';
+    svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + (pad.top + ch) + '" y2="' + (pad.top + ch) + '" stroke="#D1D5DB"/></svg>';
+
+    let legend;
+    if (m.kind === 'bar') {
+      const t = cur.reduce((a, s) => a + (s.v || 0), 0), c = comp.reduce((a, s) => a + (s.v || 0), 0);
+      legend = '<span><i style="background:#C4B5FD"></i>선택 기간 합계 ' + m.fmt(t) + '</span><span><i class="ln"></i>' + cmpName() + ' 합계 ' + m.fmt(c) + (c ? ' (' + signed(pctChg(t, c), x => fmt(x, 1)) + '%)' : '') + '</span>';
+    } else {
+      legend = '<span><i class="solid"></i>선택 기간</span><span><i class="ln"></i>' + cmpName() + '</span>';
     }
-    svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + (pad.top + ch) + '" y2="' + (pad.top + ch) + '" stroke="#D1D5DB"/>';
-    svg += '</svg>';
-    const total = series.reduce((a, s) => a + s.v, 0);
-    const ctotal = comp.reduce((a, s) => a + s.v, 0);
-    let ctext = '';
-    if (ctotal) { const c = (total - ctotal) / ctotal * 100; ctext = ' (' + (c >= 0 ? '+' : '') + fmt(c, 1) + '%)'; }
-    return svg + '<div class="chart-legend"><span><i style="background:#C4B5FD"></i>선택 기간 합계 ' + won(total) + '</span>'
-      + '<span><i class="ln"></i>' + cmpName() + ' 합계 ' + won(ctotal) + ctext + '</span>'
-      + (showVal ? '' : '<span>막대에 마우스를 올리면 금액 표시</span>') + '</div>'
-      + (comp.length && comp.length !== series.length ? '<div class="note" style="margin-top:4px">비교 기간과 구간 수가 달라 앞에서부터 순서대로 맞춰 그렸습니다.</div>' : '');
+    return svg + '<div class="chart-legend">' + legend + (showVal ? '' : '<span>점·막대에 마우스를 올리면 값 표시</span>') + '</div>';
   }
 
-  function sparkline(vals) {
-    const W = 110, H = 26, p = 3;
-    const max = Math.max(...vals, 0);
-    if (!max) return '<svg viewBox="0 0 ' + W + ' ' + H + '"><line x1="' + p + '" x2="' + (W - p) + '" y1="' + (H - p) + '" y2="' + (H - p) + '" stroke="#E5E7EB"/></svg>';
-    const x = i => p + (W - p * 2) * (vals.length === 1 ? 0.5 : i / (vals.length - 1));
-    const y = v => H - p - (v / max) * (H - p * 2);
-    const pts = vals.map((v, i) => x(i) + ',' + y(v)).join(' ');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '"><polyline points="' + pts + '" fill="none" stroke="#6D28D9" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-  }
-
-  function groupStats() {
+  // 6) 그룹 집계 (메인상품/상품/브랜드)
+  function groupStats(view) {
+    view = view || S.view;
     const [pa, pb] = compareRange();
-    const keys = periodsBetween(S.from, S.to, S.unit);
-    const idx = {}; keys.forEach((k, i) => { idx[k] = i; });
+    const keys = periodsBetween(S.from, S.to, S.unit), idx = {};
+    keys.forEach((k, i) => { idx[k] = i; });
     const G = {};
-    const get = g => G[g] || (G[g] = { key: g, net: 0, orders: 0, gross: 0, ref: 0, prev: 0, series: keys.map(() => 0), items: {} });
+    const get = g => G[g] || (G[g] = { key: g, net: 0, orders: 0, gross: 0, ref: 0, prev: 0, prevOrders: 0, series: keys.map(() => 0), items: {} });
     RAW.forEach(r => {
       if (r.no === 'ALL' || !catOk(r.no)) return;
       if (inRange(r, S.from, S.to)) {
-        const g = get(groupOf(r.no));
+        const g = get(groupOf(r.no, view));
         g.net += r.net; g.orders += r.orders; g.gross += r.gross; g.ref += r.ref;
-        g.series[idx[periodKey(r.d, S.unit)]] += r.net;
-        g.items[r.no] = 1;
-      } else if (inRange(r, pa, pb)) {
-        get(groupOf(r.no)).prev += r.net;
+        g.series[idx[periodKey(r.d, S.unit)]] += r.net; g.items[r.no] = 1;
       }
+      if (inRange(r, pa, pb)) { const g = get(groupOf(r.no, view)); g.prev += r.net; g.prevOrders += r.orders; }
     });
     return Object.values(G).filter(g => g.net || g.prev).sort((a, b) => b.net - a.net);
   }
 
+  function goTrend(key, view) {
+    if (view && S.view !== view) S.view = view;
+    S.sel = key; S.metric = 'net';
+    render();
+    const el = $('trend'); if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function renderMovers(groups) {
+    const anyPrev = groups.some(g => g.prev);
+    if (!anyPrev) { $('movers').innerHTML = '<div class="loading" style="grid-column:1/-1">비교 기간 데이터가 있어야 표시됩니다.</div>'; return; }
+    const d = g => g.net - g.prev;
+    const row = g => '<div class="mv" data-k="' + esc(g.key) + '"><span class="n">' + esc(g.key) + '</span><span class="d ' + (d(g) >= 0 ? 'chg up' : 'chg down') + '">' + signed(d(g), short) + '원</span>'
+      + '<span class="s">' + won(g.prev) + ' → ' + won(g.net) + (g.prev ? ' (' + signed(pctChg(g.net, g.prev), x => fmt(x, 0)) + '%)' : ' (신규)') + ' · 객단가 ' + (g.orders ? won(g.net / g.orders) : '-') + '</span></div>';
+    const ups = groups.filter(g => d(g) > 0).sort((a, b) => d(b) - d(a)).slice(0, 5);
+    const dns = groups.filter(g => d(g) < 0).sort((a, b) => d(a) - d(b)).slice(0, 5);
+    $('movers').innerHTML = '<div><h3>▲ 상승</h3>' + (ups.map(row).join('') || '<div class="note">없음</div>') + '</div>'
+      + '<div><h3>▼ 하락</h3>' + (dns.map(row).join('') || '<div class="note">없음</div>') + '</div>';
+    $('movers').querySelectorAll('.mv').forEach(el => { el.onclick = () => goTrend(el.dataset.k, 'main'); });
+  }
+
+  function sparkline(vals) {
+    const W = 110, H = 26, p = 3, max = Math.max(...vals, 0);
+    if (!max) return '<svg viewBox="0 0 ' + W + ' ' + H + '"><line x1="' + p + '" x2="' + (W - p) + '" y1="' + (H - p) + '" y2="' + (H - p) + '" stroke="#E5E7EB"/></svg>';
+    const x = i => p + (W - p * 2) * (vals.length === 1 ? 0.5 : i / (vals.length - 1));
+    const y = v => H - p - (v / max) * (H - p * 2);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '"><path d="' + pathFor(vals, x, y) + '" fill="none" stroke="#6D28D9" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  }
+
+  // 7) 순위표
   function renderRank() {
     const titles = { main: '메인상품별 실매출', product: '상품별 실매출', brand: '브랜드별 실매출' };
-    $('rank-title').textContent = titles[S.view];
+    $('rank-title').textContent = titles[S.view] + (S.cat === 'all' ? '' : ' · ' + S.cat);
     const rows = groupStats();
     const total = rows.reduce((a, g) => a + g.net, 0) || 1;
     const maxShare = rows.length ? rows[0].net / total : 1;
-
+    const anyPrev = rows.some(g => g.prev);
     let html = '<table><thead><tr><th>#</th><th>' + (S.view === 'product' ? '상품' : S.view === 'brand' ? '브랜드' : '메인상품') + '</th>'
-      + '<th>실매출</th><th>비중</th><th>증감</th><th>결제건수</th><th>객단가</th><th>환불률</th><th>추이</th></tr></thead><tbody>';
+      + '<th>실매출</th><th>비중</th><th>증감액</th><th>증감률</th><th>결제건수</th><th>객단가</th><th>객단가 증감</th><th>환불률</th><th>추이</th></tr></thead><tbody>';
     rows.forEach((g, i) => {
       const share = g.net / total;
-      let chg = '<span class="chg flat">신규</span>';
-      if (g.prev) { const c = (g.net - g.prev) / g.prev * 100; chg = '<span class="chg ' + (Math.abs(c) < 0.05 ? 'flat' : c > 0 ? 'up' : 'down') + '">' + (c > 0 ? '▲' : c < 0 ? '▼' : '') + fmt(Math.abs(c), 1) + '%</span>'; }
-      else if (!rows.some(x => x.prev)) chg = '<span class="chg flat">-</span>';
+      const diff = g.net - g.prev;
+      const rate = g.prev ? pctChg(g.net, g.prev) : null;
+      const aov = g.orders ? g.net / g.orders : null, paov = g.prevOrders ? g.prev / g.prevOrders : null;
+      const cls = v => v == null ? 'flat' : Math.abs(v) < 0.05 ? 'flat' : v > 0 ? 'up' : 'down';
       const n = Object.keys(g.items).length;
-      const sub = S.view !== 'product' && n ? '<span class="sub-name">상품 ' + n + '개</span>' : '';
       html += '<tr data-k="' + esc(g.key) + '"' + (S.sel === g.key ? ' class="sel"' : '') + '>'
         + '<td class="rk">' + (i + 1) + '</td>'
-        + '<td title="' + esc(labelOf(g.key)) + '">' + esc(labelOf(g.key)) + sub + '</td>'
+        + '<td title="' + esc(labelOf(g.key)) + '">' + esc(labelOf(g.key)) + (S.view !== 'product' && n ? '<span class="sub-name">상품 ' + n + '개</span>' : '') + '</td>'
         + '<td><b>' + won(g.net) + '</b></td>'
-        + '<td><span class="share"><i style="width:' + Math.max(2, share / maxShare * 60) + 'px"></i>' + fmt(share * 100, 1) + '%</span></td>'
-        + '<td>' + chg + '</td>'
+        + '<td><span class="share"><i style="width:' + Math.max(2, share / maxShare * 50) + 'px"></i>' + fmt(share * 100, 1) + '%</span></td>'
+        + '<td class="chg ' + (anyPrev ? cls(diff) : 'flat') + '">' + (anyPrev ? signed(diff, short) : '-') + '</td>'
+        + '<td class="chg ' + cls(rate) + '">' + (rate == null ? (anyPrev && g.net ? '신규' : '-') : signed(rate, x => fmt(x, 1)) + '%') + '</td>'
         + '<td>' + fmt(g.orders) + '</td>'
-        + '<td>' + (g.orders ? won(g.net / g.orders) : '-') + '</td>'
+        + '<td>' + (aov == null ? '-' : won(aov)) + '</td>'
+        + '<td class="chg ' + (aov != null && paov ? cls(aov - paov) : 'flat') + '">' + (aov != null && paov ? signed(pctChg(aov, paov), x => fmt(x, 1)) + '%' : '-') + '</td>'
         + '<td>' + (g.gross ? fmt(g.ref / g.gross * 100, 1) + '%' : '-') + '</td>'
         + '<td class="spark-cell">' + sparkline(g.series) + '</td></tr>';
     });
     html += '</tbody></table>';
-    if (!rows.length) html = '<div class="loading">선택한 기간에 데이터가 없습니다</div>';
-    $('rank').innerHTML = html;
+    $('rank').innerHTML = rows.length ? html : '<div class="loading">선택한 기간에 데이터가 없습니다</div>';
     $('rank').querySelectorAll('tbody tr').forEach(tr => {
       tr.onclick = () => {
-        S.sel = S.sel === tr.dataset.k ? null : tr.dataset.k;
-        renderTrend();
-        $('rank').querySelectorAll('tbody tr').forEach(x => x.classList.toggle('sel', x.dataset.k === S.sel));
-        document.getElementById('trend').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (S.sel === tr.dataset.k) { S.sel = null; render(); return; }
+        goTrend(tr.dataset.k);
       };
     });
   }
 
-  function renderTop5() {
-    const keep = S.view;
-    S.view = 'main';
-    const rows = groupStats().slice(0, 5);
-    S.view = keep;
+  // 8) 메인상품 Top 5 추이
+  function renderTop5(groups) {
+    const rows = groups.slice(0, 5);
     const colors = ['#6D28D9', '#A78BFA', '#111827', '#9CA3AF', '#DDD6FE'];
     const keys = periodsBetween(S.from, S.to, S.unit);
     if (!rows.length) { $('top5').innerHTML = '<div class="loading">데이터 없음</div>'; $('top5-legend').innerHTML = ''; return; }
-
     $('top5-legend').innerHTML = rows.map((g, i) => '<span><i style="background:' + colors[i] + '"></i>' + esc(g.key) + ' ' + short(g.net) + '</span>').join('');
-
     const W = 760, H = 280, pad = { top: 16, right: 12, bottom: 34, left: 56 };
     const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
-    const top = niceMax(Math.max(...rows.flatMap(g => g.series), 0) * 1.1) || 1;
+    const top = Math.ceil((Math.max(...rows.flatMap(g => g.series), 1) * 1.1) / niceStep(Math.max(...rows.flatMap(g => g.series), 1) / 4)) * niceStep(Math.max(...rows.flatMap(g => g.series), 1) / 4);
     const x = i => pad.left + (keys.length === 1 ? cw / 2 : cw * i / (keys.length - 1));
     const y = v => pad.top + ch - (v / top) * ch;
     const every = Math.ceil(keys.length / 12);
-
     let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="메인상품 Top 5 추이">';
     for (let i = 0; i <= 4; i++) {
       const v = top / 4 * i;
       svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#F0F1F3"/>';
       svg += '<text x="' + (pad.left - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#9CA3AF">' + short(v) + '</text>';
     }
-    keys.forEach((k, i) => {
-      if (i % every === 0 || i === keys.length - 1) svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#6B7280">' + esc(periodLabel(k, S.unit)) + '</text>';
-    });
+    keys.forEach((k, i) => { if (i % every === 0 || i === keys.length - 1) svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#6B7280">' + esc(periodLabel(k, S.unit)) + '</text>'; });
     rows.slice().reverse().forEach((g, ri) => {
       const i = rows.length - 1 - ri;
-      const pts = g.series.map((v, j) => x(j) + ',' + y(v)).join(' ');
-      svg += '<polyline points="' + pts + '" fill="none" stroke="' + colors[i] + '" stroke-width="' + (i === 0 ? 2.8 : 2) + '" stroke-linejoin="round"' + (i >= 3 ? ' stroke-dasharray="5 4"' : '') + '/>';
-      if (keys.length <= 16) g.series.forEach((v, j) => {
-        svg += '<circle cx="' + x(j) + '" cy="' + y(v) + '" r="3" fill="#fff" stroke="' + colors[i] + '" stroke-width="2"><title>' + esc(g.key) + ' · ' + esc(periodLabel(keys[j], S.unit)) + ' · ' + won(v) + '</title></circle>';
-      });
+      svg += '<path d="' + pathFor(g.series, x, y) + '" fill="none" stroke="' + colors[i] + '" stroke-width="' + (i === 0 ? 2.8 : 2) + '" stroke-linejoin="round"' + (i >= 3 ? ' stroke-dasharray="5 4"' : '') + '/>';
+      if (keys.length <= 16) g.series.forEach((v, j) => { svg += '<circle cx="' + x(j) + '" cy="' + y(v) + '" r="3" fill="#fff" stroke="' + colors[i] + '" stroke-width="2"><title>' + esc(g.key) + ' · ' + esc(periodLabel(keys[j], S.unit)) + ' · ' + won(v) + '</title></circle>'; });
     });
     svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + (pad.top + ch) + '" y2="' + (pad.top + ch) + '" stroke="#D1D5DB"/></svg>';
     $('top5').innerHTML = svg;
   }
 
-  // ---------- 엑셀 업로드 ----------
+  // ---------- 엑셀 업로드 (여러 파일) ----------
   const COLS = {
     date: '날짜', name: '채널상품명', no: '채널상품번호', orders: '상품결제건수', refunds: '환불건수',
     gross: '판매금액(총)', net: '판매금액(순)', refund_amount: '환불금액', qty: '결제상품수량',
@@ -662,21 +818,19 @@
     if (v instanceof Date) return ymd(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()));
     if (typeof v === 'number') { const p = XLSX.SSF.parse_date_code(v); return p ? ymd(Date.UTC(p.y, p.m - 1, p.d)) : null; }
     const s = String(v || '').trim();
-    if (s.indexOf('~') >= 0) return null;                      // 기간 합계 행은 건너뜀
+    if (s.indexOf('~') >= 0) return null;   // 기간 합계 행은 저장하지 않음
     const m = s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
     return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : null;
   }
-
   function parseSheet(wb) {
     const ws = wb.Sheets[wb.SheetNames[0]];
     const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
     const hi = aoa.findIndex(r => r && r.indexOf(COLS.date) >= 0 && r.indexOf(COLS.name) >= 0);
-    if (hi < 0) throw new Error('첫 시트에서 "날짜", "채널상품명" 열을 찾지 못했습니다. 판매분석 파일이 맞는지 확인해 주세요.');
+    if (hi < 0) throw new Error('"날짜", "채널상품명" 열을 찾지 못했습니다. 판매분석 파일이 맞는지 확인해 주세요.');
     const head = aoa[hi].map(h => String(h || '').trim());
     const col = {};
     Object.entries(COLS).forEach(([k, h]) => { col[k] = head.indexOf(h); });
     ['no', 'net'].forEach(k => { if (col[k] < 0) throw new Error('"' + COLS[k] + '" 열이 없습니다.'); });
-
     const out = {};
     let skipped = 0;
     for (let i = hi + 1; i < aoa.length; i++) {
@@ -685,7 +839,7 @@
       if (!d) { skipped++; continue; }
       const name = String(r[col.name] == null ? '' : r[col.name]).trim();
       let no = String(r[col.no] == null ? '' : r[col.no]).trim().replace(/\.0$/, '');
-      if (name === '전체' || no === '전체') no = 'ALL';
+      if (name === '전체' || no === '전체') no = 'ALL';   // 스토어 합계 행
       if (!no) { skipped++; continue; }
       const g = k => col[k] >= 0 ? toNum(r[col[k]]) : 0;
       out[d + '|' + no] = {
@@ -695,38 +849,43 @@
         visits: g('visits'), shipping: g('shipping'), discount: g('discount')
       };
     }
-    return { rows: Object.values(out), skipped };
+    return { rows: out, skipped };
   }
-
   async function doUpload() {
     const msg = $('up-msg');
     msg.className = 'up-msg';
-    const f = $('up-file').files[0];
+    const files = [...$('up-file').files];
     const code = $('up-code').value.trim();
-    if (!f) { msg.className = 'up-msg err'; msg.textContent = '파일을 선택해 주세요.'; return; }
+    if (!files.length) { msg.className = 'up-msg err'; msg.textContent = '파일을 선택해 주세요.'; return; }
     if (!code) { msg.className = 'up-msg err'; msg.textContent = '업로드 코드를 입력해 주세요.'; return; }
     $('up-btn').disabled = true;
+    const lines = [], merged = {};
+    let bad = 0;
     try {
-      msg.textContent = '파일 읽는 중…';
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
-      const { rows, skipped } = parseSheet(wb);
-      if (!rows.length) throw new Error('올릴 행이 없습니다.');
-      const dates = rows.map(r => r.date).sort();
-      const prods = new Set(rows.filter(r => r.product_no !== 'ALL').map(r => r.product_no));
-      let done = 0;
+      files.sort((a, b) => a.name.localeCompare(b.name));
+      for (const f of files) {
+        msg.textContent = '읽는 중… ' + f.name;
+        try {
+          const { rows } = parseSheet(XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }));
+          const list = Object.values(rows);
+          if (!list.length) throw new Error('올릴 행이 없습니다.');
+          Object.assign(merged, rows);
+          const ds = list.map(r => r.date).sort();
+          lines.push('✓ ' + f.name + ' · ' + ds[0] + ' ~ ' + ds[ds.length - 1] + ' · ' + list.length + '행');
+        } catch (e) { bad++; lines.push('✗ ' + f.name + ' · ' + (e.message || e)); }
+      }
+      const rows = Object.values(merged);
+      if (!rows.length) throw new Error('올릴 수 있는 파일이 없습니다.\n' + lines.join('\n'));
       for (let i = 0; i < rows.length; i += 800) {
-        msg.textContent = '올리는 중… ' + done + ' / ' + rows.length + '행';
+        msg.textContent = '올리는 중… ' + i + ' / ' + rows.length + '행';
         const { error } = await db.rpc('import_store_sales', { p_pass: code, p_rows: rows.slice(i, i + 800) });
         if (error) throw new Error(/코드/.test(error.message) ? '업로드 코드가 맞지 않습니다.' : error.message);
-        done += Math.min(800, rows.length - i);
       }
-      msg.className = 'up-msg ok';
-      msg.textContent = '완료: ' + dates[0] + ' ~ ' + dates[dates.length - 1] + ' · ' + rows.length + '행 · 상품 ' + prods.size + '개'
-        + (skipped ? ' (합계·빈 행 ' + skipped + '개 건너뜀)' : '')
-        + '\n처음 보는 상품은 메인상품 = 상품명, 브랜드 = 미분류로 들어갑니다. 묶음은 Supabase의 product_map 표에서 고치면 됩니다.';
+      msg.className = 'up-msg ' + (bad ? 'err' : 'ok');
+      msg.textContent = '완료: 파일 ' + (files.length - bad) + '개 · ' + rows.length + '행' + (bad ? ' (실패 ' + bad + '개)' : '') + '\n' + lines.join('\n')
+        + '\n새 상품은 이름 규칙에 따라 코스메틱/메디컬/의약외품으로 자동 분류됩니다. 묶음·분류는 Supabase product_map 표에서 고칠 수 있습니다.';
       $('up-file').value = '';
-      const view = store.get('store_view_code') || code;
-      const { data, error } = await db.rpc('get_store_data', { p_pass: view });
+      const { data, error } = await db.rpc('get_store_data', { p_pass: store.get('store_view_code') || code });
       if (!error) ingest(data);
     } catch (e) {
       msg.className = 'up-msg err';
@@ -737,6 +896,7 @@
   }
 
   // ---------- 시작 ----------
+  buildMetricSeg();
   bindSeg('seg-unit', 'unit');
   bindSeg('seg-view', 'view');
   $('presets').querySelectorAll('button').forEach(b => { b.onclick = () => setPreset(b.dataset.p); });
