@@ -45,6 +45,10 @@
   .range input { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: #fff; }
   .presets button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--sub); }
   .presets button:hover { color: var(--text); border-color: #9CA3AF; }
+  .range select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: #fff; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .chart-legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .chart-legend i.ln { height: 0; border-top: 2px dashed #9CA3AF; border-radius: 0; width: 16px; vertical-align: 3px; }
 
   /* 카드 */
   .cards { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
@@ -141,6 +145,9 @@
           <button data-v="main">메인상품별</button><button data-v="product">상품별</button><button data-v="brand">브랜드별</button>
         </span>
       </div>
+      <div><span class="ctl-label">분류</span>
+        <span class="seg" id="seg-cat"><button data-v="all">전체</button></span>
+      </div>
       <div class="range">
         <span class="ctl-label">기간</span>
         <input type="date" id="from"> ~ <input type="date" id="to">
@@ -149,7 +156,19 @@
         <button data-p="7">최근 7일</button>
         <button data-p="30">최근 30일</button>
         <button data-p="month">최근 월</button>
+        <button data-p="365">최근 1년</button>
         <button data-p="all">전체</button>
+      </div>
+      <div class="range">
+        <span class="ctl-label">비교</span>
+        <select id="cmp">
+          <option value="prev">직전 같은 기간</option>
+          <option value="mom">전월 동기간</option>
+          <option value="yoy">전년 동기간</option>
+          <option value="custom">직접 선택</option>
+        </select>
+        <span id="cmp-custom" class="hidden"><input type="date" id="cfrom"> ~ <input type="date" id="cto"></span>
+        <span class="note" id="cmp-label"></span>
       </div>
     </div>
 
@@ -158,7 +177,7 @@
       <div class="card"><div class="label">결제건수</div><div class="value" id="k-orders">-</div><div class="delta" id="d-orders"></div></div>
       <div class="card"><div class="label">객단가 (실매출 ÷ 결제건수)</div><div class="value" id="k-aov">-</div><div class="delta" id="d-aov"></div></div>
       <div class="card"><div class="label">환불률 (금액 기준)</div><div class="value" id="k-ref">-</div><div class="delta" id="d-ref"></div></div>
-      <div class="card"><div class="label">구매전환율 (결제 ÷ 방문)</div><div class="value" id="k-cvr">-</div><div class="delta" id="d-cvr"></div></div>
+      <div class="card"><div class="label" id="l-cvr">구매전환율 (결제 ÷ 방문)</div><div class="value" id="k-cvr">-</div><div class="delta" id="d-cvr"></div></div>
     </section>
 
     <section class="panel">
@@ -172,7 +191,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2 id="rank-title">메인상품별 실매출</h2>
-        <span class="note">행을 누르면 위 그래프가 그 항목으로 바뀝니다 · 증감은 직전 같은 길이 기간 대비</span>
+        <span class="note">행을 누르면 위 그래프가 그 항목으로 바뀝니다 · 증감은 위에서 고른 비교 기간 대비</span>
       </div>
       <div class="table-wrap" id="rank"></div>
     </section>
@@ -256,7 +275,8 @@
   let RAW = [];      // {d, no, orders, refunds, gross, net, ref, qty, visits}
   let MAP = {};      // no -> {name, main, brand}
   let MIN = null, MAX = null;
-  const S = { unit: 'day', view: 'main', from: null, to: null, sel: null };
+  const S = { unit: 'day', view: 'main', cat: 'all', cmp: 'prev', from: null, to: null, cfrom: null, cto: null, sel: null };
+  const catOk = no => S.cat === 'all' || ((MAP[no] && MAP[no].cat) || '미분류') === S.cat;
 
   const nameOf = no => (MAP[no] && MAP[no].name) || no;
   function groupOf(no) {
@@ -292,7 +312,8 @@
 
   function ingest(data) {
     MAP = {};
-    (data.map || []).forEach(m => { MAP[m[0]] = { name: m[1], main: m[2], brand: m[3] }; });
+    (data.map || []).forEach(m => { MAP[m[0]] = { name: m[1], main: m[2], brand: m[3], cat: m[4] || '미분류' }; });
+    buildCats();
     RAW = (data.sales || []).map(r => ({
       d: r[0], no: r[1], orders: +r[2], refunds: +r[3], gross: +r[4], net: +r[5], ref: +r[6], qty: +r[7], visits: +r[8]
     }));
@@ -305,11 +326,12 @@
       return;
     }
     $('error').style.display = 'none';
+    const prevMax = MAX;
     MIN = RAW[0].d; MAX = RAW[RAW.length - 1].d;
     RAW.forEach(r => { if (r.d < MIN) MIN = r.d; if (r.d > MAX) MAX = r.d; });
     $('from').min = $('to').min = MIN;
     $('from').max = $('to').max = MAX;
-    if (!S.from || S.from < MIN || S.to > MAX) setPreset('month', false);
+    if (!S.from || S.from < MIN || S.to > MAX || (prevMax && MAX > prevMax)) setPreset('month', false);   // 새 달이 올라오면 최신 월로 이동
     $('updated').textContent = '데이터 ' + MIN + ' ~ ' + MAX + ' · 상품 ' + Object.keys(MAP).length + '개';
     render();
   }
@@ -320,6 +342,7 @@
     let from = MIN, to = MAX;
     if (p === '7') from = addDays(MAX, -6);
     else if (p === '30') from = addDays(MAX, -29);
+    else if (p === '365') from = addDays(MAX, -364);
     else if (p === 'month') from = MAX.slice(0, 8) + '01';
     if (from < MIN) from = MIN;
     S.from = from; S.to = to;
@@ -329,15 +352,26 @@
 
   function bindSeg(id, key) {
     $(id).querySelectorAll('button').forEach(b => {
-      b.onclick = () => { S[key] = b.dataset.v; if (key === 'view') S.sel = null; render(); };
+      b.onclick = () => { S[key] = b.dataset.v; if (key !== 'unit') S.sel = null; render(); };
     });
   }
 
+  function buildCats() {
+    const order = c => c === '코스메틱' ? 0 : c === '메디컬' ? 1 : c === '미분류' ? 9 : 5;
+    const cats = [...new Set(Object.values(MAP).map(m => m.cat))].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+    if (S.cat !== 'all' && cats.indexOf(S.cat) < 0) S.cat = 'all';
+    $('seg-cat').innerHTML = '<button data-v="all">전체</button>' + cats.map(c => '<button data-v="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    bindSeg('seg-cat', 'cat');
+  }
+
   function syncControls() {
-    ['seg-unit', 'seg-view'].forEach(id => {
-      const key = id === 'seg-unit' ? 'unit' : 'view';
+    [['seg-unit', 'unit'], ['seg-view', 'view'], ['seg-cat', 'cat']].forEach(([id, key]) => {
       $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
     });
+    $('cmp').value = S.cmp;
+    $('cmp-custom').classList.toggle('hidden', S.cmp !== 'custom');
+    const [a, b] = compareRange();
+    $('cmp-label').textContent = a.slice(2).replace(/-/g, '.') + ' ~ ' + b.slice(2).replace(/-/g, '.');
   }
 
   // ---------- 집계 ----------
@@ -348,13 +382,35 @@
     return t;
   }
   function storeRows(a, b) {
-    const all = RAW.filter(r => r.no === 'ALL' && inRange(r, a, b));
-    return all.length ? all : RAW.filter(r => r.no !== 'ALL' && inRange(r, a, b));
+    if (S.cat === 'all') {
+      const all = RAW.filter(r => r.no === 'ALL' && inRange(r, a, b));
+      if (all.length) return all;
+    }
+    return RAW.filter(r => r.no !== 'ALL' && catOk(r.no) && inRange(r, a, b));
   }
-  function prevRange() {
+
+  // 비교 기간: 직전 같은 기간 / 전월 동기간 / 전년 동기간 / 직접 선택
+  const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  function shiftMonth(d, n) {
+    let y = +d.slice(0, 4), m = +d.slice(5, 7) + n;
+    while (m < 1) { m += 12; y--; }
+    while (m > 12) { m -= 12; y++; }
+    const day = Math.min(+d.slice(8, 10), lastDay(y, m));
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+  function compareRange() {
+    if (S.cmp === 'custom' && S.cfrom && S.cto) return S.cfrom <= S.cto ? [S.cfrom, S.cto] : [S.cto, S.cfrom];
+    if (S.cmp === 'mom' || S.cmp === 'yoy') {
+      const n = S.cmp === 'mom' ? -1 : -12;
+      const a = shiftMonth(S.from, n);
+      let b = shiftMonth(S.to, n);
+      if (addDays(S.to, 1).slice(8) === '01') b = b.slice(0, 8) + String(lastDay(+b.slice(0, 4), +b.slice(5, 7))).padStart(2, '0');
+      return [a, b];
+    }
     const len = daysBetween(S.from, S.to);
     return [addDays(S.from, -len), addDays(S.from, -1)];
   }
+  const cmpName = () => ({ prev: '직전 기간', mom: '전월 동기간', yoy: '전년 동기간', custom: '비교 기간' })[S.cmp];
 
   // ---------- 그리기 ----------
   function render() {
@@ -375,11 +431,11 @@
     else { diff = (cur - prev) / prev * 100; txt = (diff >= 0 ? '+' : '') + fmt(diff, 1) + '%'; }
     const good = opts.lowerBetter ? diff < 0 : diff > 0;
     e.className = 'delta ' + (Math.abs(diff) < 0.05 ? 'flat' : good ? 'up' : 'down');
-    e.innerHTML = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + txt + ' <span>직전 ' + daysBetween(S.from, S.to) + '일 대비</span>';
+    e.innerHTML = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + txt + ' <span>' + cmpName() + ' 대비</span>';
   }
 
   function renderCards() {
-    const [pa, pb] = prevRange();
+    const [pa, pb] = compareRange();
     const c = sumRows(storeRows(S.from, S.to));
     const pRows = storeRows(pa, pb);
     const p = pRows.length ? sumRows(pRows) : null;
@@ -393,6 +449,7 @@
     $('k-aov').innerHTML = fmt(aov) + '<small>원</small>';
     $('k-ref').innerHTML = fmt(refRate, 1) + '<small>%</small>';
     $('k-cvr').innerHTML = c.visits ? fmt(cvr, 2) + '<small>%</small>' : '-';
+    $('l-cvr').textContent = S.cat === 'all' ? '구매전환율 (결제 ÷ 방문)' : '구매전환율 (상품별 방문 합 기준)';
 
     if (!p) { ['d-net', 'd-orders', 'd-aov', 'd-ref', 'd-cvr'].forEach(id => { $(id).className = 'delta flat'; $(id).innerHTML = '<span>비교 기간 데이터 없음</span>'; }); return; }
     delta('d-net', c.net, p.net);
@@ -403,23 +460,22 @@
     else { $('d-cvr').className = 'delta flat'; $('d-cvr').innerHTML = ''; }
   }
 
-  function seriesFor(filterFn) {
-    const keys = periodsBetween(S.from, S.to, S.unit);
+  function seriesFor(filterFn, a, b) {
+    const keys = periodsBetween(a, b, S.unit);
     const acc = {}; keys.forEach(k => { acc[k] = 0; });
-    RAW.forEach(r => { if (inRange(r, S.from, S.to) && filterFn(r)) acc[periodKey(r.d, S.unit)] += r.net; });
+    RAW.forEach(r => { if (inRange(r, a, b) && filterFn(r)) acc[periodKey(r.d, S.unit)] += r.net; });
     return keys.map(k => ({ k, v: acc[k] }));
   }
 
   function renderTrend() {
-    let series, name;
-    if (S.sel === null) {
-      const hasAll = RAW.some(r => r.no === 'ALL');
-      series = seriesFor(r => hasAll ? r.no === 'ALL' : r.no !== 'ALL');
-      name = '스토어 전체';
-    } else {
-      series = seriesFor(r => r.no !== 'ALL' && groupOf(r.no) === S.sel);
-      name = labelOf(S.sel);
-    }
+    const hasAll = S.cat === 'all' && RAW.some(r => r.no === 'ALL');
+    const pick = S.sel === null
+      ? (r => hasAll ? r.no === 'ALL' : (r.no !== 'ALL' && catOk(r.no)))
+      : (r => r.no !== 'ALL' && catOk(r.no) && groupOf(r.no) === S.sel);
+    const [ca, cb] = compareRange();
+    const series = seriesFor(pick, S.from, S.to);
+    const comp = seriesFor(pick, ca, cb);
+    const name = S.sel !== null ? labelOf(S.sel) : S.cat === 'all' ? '스토어 전체' : S.cat + ' 전체';
     $('trend-name').textContent = name;
 
     let note = '';
@@ -427,7 +483,7 @@
     if (S.unit === 'month' && (S.from.slice(8) !== '01' || addDays(S.to, 1).slice(8) !== '01')) note = '처음·마지막 달은 선택 기간에 든 날만 합산';
     $('trend-note').textContent = (S.sel !== null ? '전체로 돌아가려면 표에서 같은 행을 다시 누르세요. ' : '') + note;
 
-    $('trend').innerHTML = barChart(series);
+    $('trend').innerHTML = barChart(series, comp);
   }
 
   function niceMax(v) {
@@ -437,10 +493,11 @@
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
   }
 
-  function barChart(series) {
+  function barChart(series, comp) {
+    comp = comp || [];
     const W = 760, H = 300, pad = { top: 26, right: 12, bottom: 34, left: 56 };
     const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
-    const max = Math.max(...series.map(s => s.v), 0);
+    const max = Math.max(...series.map(s => s.v), ...comp.map(s => s.v), 0);
     const top = niceMax(max * 1.1) || 1;
     const y = v => pad.top + ch - (v / top) * ch;
     const slot = cw / Math.max(series.length, 1);
@@ -459,15 +516,30 @@
       const cx = pad.left + slot * i + slot / 2;
       const by = y(s.v);
       const peak = s.v === maxV && maxV > 0;
-      svg += '<g><title>' + esc(periodLabel(s.k, S.unit)) + ' · ' + won(s.v) + '</title>'
+      const cv = comp[i] ? ' / 비교 ' + esc(periodLabel(comp[i].k, S.unit)) + ' ' + won(comp[i].v) : '';
+      svg += '<g><title>' + esc(periodLabel(s.k, S.unit)) + ' · ' + won(s.v) + cv + '</title>'
         + '<rect x="' + (cx - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + Math.max(0, pad.top + ch - by) + '" rx="' + Math.min(5, bw / 3) + '" fill="' + (peak ? '#6D28D9' : '#C4B5FD') + '"/></g>';
       if (showVal && s.v > 0) svg += '<text x="' + cx + '" y="' + (by - 6) + '" text-anchor="middle" font-size="11" font-weight="' + (peak ? 700 : 500) + '" fill="' + (peak ? '#6D28D9' : '#6B7280') + '">' + short(s.v) + '</text>';
       if (i % every === 0 || i === series.length - 1) svg += '<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#6B7280">' + esc(periodLabel(s.k, S.unit)) + '</text>';
     });
+    const cn = Math.min(comp.length, series.length);
+    if (cn) {
+      const cx = i => pad.left + slot * i + slot / 2;
+      svg += '<polyline points="' + comp.slice(0, cn).map((c, i) => cx(i) + ',' + y(c.v)).join(' ') + '" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>';
+      if (cn <= 40) comp.slice(0, cn).forEach((c, i) => {
+        svg += '<circle cx="' + cx(i) + '" cy="' + y(c.v) + '" r="2.8" fill="#fff" stroke="#9CA3AF" stroke-width="1.8"><title>비교 ' + esc(periodLabel(c.k, S.unit)) + ' · ' + won(c.v) + '</title></circle>';
+      });
+    }
     svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + (pad.top + ch) + '" y2="' + (pad.top + ch) + '" stroke="#D1D5DB"/>';
     svg += '</svg>';
     const total = series.reduce((a, s) => a + s.v, 0);
-    return svg + '<div class="note" style="margin-top:8px">합계 ' + won(total) + ' · 진한 막대 = 가장 높은 구간' + (showVal ? '' : ' · 막대에 마우스를 올리면 금액 표시') + '</div>';
+    const ctotal = comp.reduce((a, s) => a + s.v, 0);
+    let ctext = '';
+    if (ctotal) { const c = (total - ctotal) / ctotal * 100; ctext = ' (' + (c >= 0 ? '+' : '') + fmt(c, 1) + '%)'; }
+    return svg + '<div class="chart-legend"><span><i style="background:#C4B5FD"></i>선택 기간 합계 ' + won(total) + '</span>'
+      + '<span><i class="ln"></i>' + cmpName() + ' 합계 ' + won(ctotal) + ctext + '</span>'
+      + (showVal ? '' : '<span>막대에 마우스를 올리면 금액 표시</span>') + '</div>'
+      + (comp.length && comp.length !== series.length ? '<div class="note" style="margin-top:4px">비교 기간과 구간 수가 달라 앞에서부터 순서대로 맞춰 그렸습니다.</div>' : '');
   }
 
   function sparkline(vals) {
@@ -481,13 +553,13 @@
   }
 
   function groupStats() {
-    const [pa, pb] = prevRange();
+    const [pa, pb] = compareRange();
     const keys = periodsBetween(S.from, S.to, S.unit);
     const idx = {}; keys.forEach((k, i) => { idx[k] = i; });
     const G = {};
     const get = g => G[g] || (G[g] = { key: g, net: 0, orders: 0, gross: 0, ref: 0, prev: 0, series: keys.map(() => 0), items: {} });
     RAW.forEach(r => {
-      if (r.no === 'ALL') return;
+      if (r.no === 'ALL' || !catOk(r.no)) return;
       if (inRange(r, S.from, S.to)) {
         const g = get(groupOf(r.no));
         g.net += r.net; g.orders += r.orders; g.gross += r.gross; g.ref += r.ref;
@@ -670,6 +742,17 @@
   $('presets').querySelectorAll('button').forEach(b => { b.onclick = () => setPreset(b.dataset.p); });
   $('from').onchange = () => { if ($('from').value) { S.from = $('from').value; render(); } };
   $('to').onchange = () => { if ($('to').value) { S.to = $('to').value; render(); } };
+  $('cmp').onchange = () => {
+    S.cmp = $('cmp').value;
+    if (S.cmp === 'custom' && (!S.cfrom || !S.cto)) {
+      const len = daysBetween(S.from, S.to);
+      S.cfrom = addDays(S.from, -len); S.cto = addDays(S.from, -1);
+      $('cfrom').value = S.cfrom; $('cto').value = S.cto;
+    }
+    render();
+  };
+  $('cfrom').onchange = () => { if ($('cfrom').value) { S.cfrom = $('cfrom').value; render(); } };
+  $('cto').onchange = () => { if ($('cto').value) { S.cto = $('cto').value; render(); } };
   $('up-btn').onclick = doUpload;
   $('lock-btn').onclick = () => { const c = $('lock-code').value.trim(); if (c) unlock(c); };
   $('lock-code').onkeydown = e => { if (e.key === 'Enter') $('lock-btn').click(); };
