@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Pretendard', -apple-system, sans-serif;
+    background: #fff; color: #111827;
+    display: flex; flex-direction: column;
+  }
+  .top {
+    border-bottom: 1px solid #E5E7EB;
+    background: #fff;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .top-inner {
+    max-width: 1248px; margin: 0 auto;
+    display: flex; align-items: center; gap: 24px;
+    padding: 0 24px;
+  }
+  .brand { font-size: 16px; font-weight: 700; white-space: nowrap; padding: 16px 0; }
+  nav {
+    display: flex; gap: 4px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; flex: 1;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav button {
+    font-family: inherit; font-size: 15px; font-weight: 500;
+    color: #6B7280; background: none; border: none; cursor: pointer;
+    padding: 16px 12px 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  nav button:hover { color: #111827; }
+  nav button.active { color: #111827; font-weight: 700; border-bottom-color: #111827; }
+  nav button.soon { color: #C4C8CF; }
+  nav button.soon.active { color: #9CA3AF; border-bottom-color: #9CA3AF; }
+  .open-new {
+    font-size: 13px; color: #6B7280; text-decoration: none; white-space: nowrap;
+    padding: 6px 10px; border: 1px solid #E5E7EB; border-radius: 8px;
+  }
+  .open-new:hover { color: #111827; border-color: #9CA3AF; }
+
+  main { flex: 1; position: relative; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
+  .soon-box {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; color: #6B7280; text-align: center; padding: 24px;
+  }
+  .soon-box b { font-size: 20px; color: #111827; }
+
+  @media (max-width: 600px) {
+    .top-inner { padding: 0 12px; gap: 12px; }
+    .brand { display: none; }
+    nav button { font-size: 14px; padding: 14px 10px 12px; }
+    .open-new { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="top-inner">
+      <div class="brand">대시보드</div>
+      <nav id="tabs"></nav>
+      <a class="open-new" id="open-new" href="#" target="_blank" rel="noopener">새 창으로 열기 ↗</a>
+    </div>
+  </div>
+
+  <main>
+    <iframe id="frame" title="대시보드"></iframe>
+    <div class="soon-box" id="soon">
+      <b id="soon-title">준비 중</b>
+      <span>아직 이 대시보드 파일이 올라오지 않았습니다.</span>
+    </div>
+  </main>
+
+<script>
+  // ===== 탭 목록: 폴더 이름과 화면에 보일 이름 =====
+  const PAGES = [
+    { id: 'sales',     name: '영업' },
+    { id: 'marketing', name: '마케팅' },
+    { id: 'customer',  name: '고객' },
+    { id: 'pl',        name: '손익' },
+    { id: 'hr',        name: '인사' },
+    { id: 'exec',      name: '경영' }
+  ];
+  // =================================================
+
+  const tabs = document.getElementById('tabs');
+  const frame = document.getElementById('frame');
+  const soon = document.getElementById('soon');
+  const openNew = document.getElementById('open-new');
+  const ready = {};   // 파일이 올라와 있는지 기록
+
+  // 파일이 있는지 확인 (없으면 '준비 중'으로 표시)
+  async function exists(id) {
+    try {
+      const res = await fetch(id + '/index.html', { method: 'HEAD', cache: 'no-store' });
+      return res.ok;
+    } catch (e) {
+      return true; // 확인이 안 되면 일단 열어본다
+    }
+  }
+
+  function show(id) {
+    const page = PAGES.find(p => p.id === id) || PAGES[0];
+    [...tabs.children].forEach(b => b.classList.toggle('active', b.dataset.id === page.id));
+    document.title = page.name + ' 대시보드';
+    history.replaceState(null, '', '#' + page.id);
+
+    if (ready[page.id] === false) {
+      frame.style.display = 'none';
+      frame.removeAttribute('src');
+      soon.style.display = 'flex';
+      document.getElementById('soon-title').textContent = page.name + ' 대시보드 준비 중';
+      openNew.style.visibility = 'hidden';
+    } else {
+      soon.style.display = 'none';
+      frame.style.display = 'block';
+      const src = page.id + '/index.html';
+      if (frame.getAttribute('src') !== src) frame.src = src;
+      openNew.href = page.id + '/';
+      openNew.style.visibility = 'visible';
+    }
+  }
+
+  // 탭 버튼 만들기
+  PAGES.forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p.name;
+    b.dataset.id = p.id;
+    b.onclick = () => show(p.id);
+    tabs.appendChild(b);
+  });
+
+  // 처음 열 때: 주소 뒤 #이 있으면 그 탭, 없으면 첫 번째 탭
+  const start = location.hash.slice(1);
+  show(PAGES.some(p => p.id === start) ? start : PAGES[0].id);
+
+  // 각 파일이 있는지 확인해서 탭 색 업데이트
+  PAGES.forEach(async p => {
+    ready[p.id] = await exists(p.id);
+    const btn = tabs.querySelector('[data-id="' + p.id + '"]');
+    btn.classList.toggle('soon', !ready[p.id]);
+    if (btn.classList.contains('active')) show(p.id);
+  });
+
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>
+</body>
+</html>
