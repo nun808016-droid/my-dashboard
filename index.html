@@ -40,6 +40,7 @@
   nav button.active { color: #111827; font-weight: 700; border-bottom-color: #111827; }
   nav button.soon { color: #C4C8CF; }
   nav button.soon.active { color: #9CA3AF; border-bottom-color: #9CA3AF; }
+  nav button.off { color: #D1D5DB; cursor: not-allowed; text-decoration: line-through; }
   .open-new {
     font-size: 13px; color: #6B7280; text-decoration: none; white-space: nowrap;
     padding: 6px 10px; border: 1px solid #E5E7EB; border-radius: 8px;
@@ -82,15 +83,18 @@
 
 <script>
   // ===== 탭 목록: 폴더 이름과 화면에 보일 이름 =====
+  //   off: true 이면 탭이 회색으로 꺼짐 (다시 켜려면 off 를 지우면 됨)
   const PAGES = [
-    { id: 'sales',     name: '영업' },
+    { id: 'overview',  name: 'Overview' },
     { id: 'marketing', name: '마케팅' },
     { id: 'store',     name: '스토어 매출' },
     { id: 'customer',  name: '고객' },
     { id: 'pl',        name: '손익' },
     { id: 'hr',        name: '인사' },
-    { id: 'exec',      name: '경영' }
+    { id: 'exec',      name: '경영' },
+    { id: 'sales',     name: '영업', off: true }
   ];
+  const ON = PAGES.filter(p => !p.off);
   // =================================================
 
   const tabs = document.getElementById('tabs');
@@ -110,7 +114,7 @@
   }
 
   function show(id) {
-    const page = PAGES.find(p => p.id === id) || PAGES[0];
+    const page = ON.find(p => p.id === id) || ON[0];
     [...tabs.children].forEach(b => b.classList.toggle('active', b.dataset.id === page.id));
     document.title = page.name + ' 대시보드';
     history.replaceState(null, '', '#' + page.id);
@@ -136,16 +140,17 @@
     const b = document.createElement('button');
     b.textContent = p.name;
     b.dataset.id = p.id;
-    b.onclick = () => show(p.id);
+    if (p.off) { b.classList.add('off'); b.disabled = true; b.title = '잠시 꺼 둔 탭입니다'; }
+    else b.onclick = () => show(p.id);
     tabs.appendChild(b);
   });
 
   // 처음 열 때: 주소 뒤 #이 있으면 그 탭, 없으면 첫 번째 탭
   const start = location.hash.slice(1);
-  show(PAGES.some(p => p.id === start) ? start : PAGES[0].id);
+  show(ON.some(p => p.id === start) ? start : ON[0].id);
 
   // 각 파일이 있는지 확인해서 탭 색 업데이트
-  PAGES.forEach(async p => {
+  ON.forEach(async p => {
     ready[p.id] = await exists(p.id);
     const btn = tabs.querySelector('[data-id="' + p.id + '"]');
     btn.classList.toggle('soon', !ready[p.id]);
