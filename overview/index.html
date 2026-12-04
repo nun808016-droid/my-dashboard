@@ -188,9 +188,9 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>상품별 · 광고 소진 BEST</h2><span class="note">광고비는 광고 데이터의 '상품', 실매출은 스토어 '상품' 기준</span></div>
+      <div class="panel-head"><h2>상품군별 · 광고 소진 BEST</h2><span class="note">광고비는 광고그룹에 연결한 상품군, 실매출은 스토어 상품의 상품군 기준</span></div>
       <div class="table-wrap" id="pd-table"></div>
-      <div class="legend"><span><i style="background:#818CF8"></i>광고비 비중</span><span><i style="background:#34D399"></i>실매출 비중</span><span><span class="pill over">과투자</span> 광고비 비중이 매출 비중의 1.5배 이상</span><span><span class="pill eff">효율 우위</span> 매출 비중이 광고비 비중의 1.5배 이상</span></div>
+      <div class="legend"><span><i style="background:#818CF8"></i>광고비 비중</span><span><i style="background:#34D399"></i>실매출 비중</span><span><span class="pill over">과투자</span> 광고비 비중이 매출 비중의 1.5배 이상</span><span><span class="pill eff">효율 우위</span> 매출 비중이 광고비 비중의 1.5배 이상</span><span><b>공통 포함 ROAS</b> = 몰 전체 광고비를 상품군 매출 비중대로 얹었을 때</span></div>
     </section>
 
     <details class="setup" id="setup">
@@ -217,7 +217,7 @@
             <label>업로드 코드<input type="password" id="a-code" autocomplete="off"></label>
             <button class="btn sm" id="a-btn">올리기</button>
             <div class="msg" id="a-msg"></div>
-            <div class="note">'상품' 칸에 쓸 수 있는 이름 (스토어 상품과 같아야 매출과 연결됩니다)</div>
+            <div class="note">'상품' 칸에 쓸 수 있는 값: 상품군(코스메틱·메디컬·의약외품), 공통(몰 전체), 또는 스토어 상품 이름(자동으로 상품군에 묶임)</div>
             <div class="names" id="names"></div>
           </div>
         </div>
@@ -304,7 +304,7 @@
     $('g-month').value = S.month;
     fillGoalForm();
     const names = [...new Set(Object.keys(MAP).map(mainOf))].sort((a, b) => a.localeCompare(b));
-    $('names').textContent = names.join(' · ');
+    $('names').textContent = CATS.concat([COMMON]).join(' · ') + '  |  ' + names.join(' · ');
 
     const sDates = SALES.map(r => r.d).sort();
     const sMin = sDates[0] || '-', sMax = sDates[sDates.length - 1] || '-';
@@ -554,49 +554,70 @@
     return rows;
   }
 
-  // 상품별
+  // 상품군별
+  const CATS = ['코스메틱', '메디컬', '의약외품'], COMMON = '공통(몰 전체)', UNSET = '(미지정)';
+  function nameToCat() {
+    const m = {};
+    Object.keys(MAP).forEach(no => { const x = MAP[no], c = x.cat || '기타'; if (x.name) m[x.name] = c; if (x.main) m[x.main] = c; m[no] = c; });
+    return m;
+  }
+  function adCat(p, n2c) {
+    if (!p) return UNSET;
+    if (p === COMMON || p === '공통' || CATS.indexOf(p) >= 0) return p === '공통' ? COMMON : p;
+    return n2c[p] || UNSET;
+  }
   function renderProducts(M) {
-    const known = new Set(Object.keys(MAP).map(mainOf));
+    const n2c = nameToCat();
     const acc = {};
-    const get = k => acc[k] || (acc[k] = { key: k, spend: 0, rev: 0, conv: 0, net: 0, orders: 0, adDays: {}, netDays: {} });
+    const get = k => acc[k] || (acc[k] = { key: k, spend: 0, rev: 0, conv: 0, net: 0, orders: 0, adDays: {}, netDays: {}, special: k === COMMON || k === UNSET });
     ADS.forEach(r => {
       if (r.d.slice(0, 7) !== M.mk) return;
-      const x = get(r.prod || '(상품 미지정)'); x.spend += r.spend; x.rev += r.rev; x.conv += r.conv;
+      const x = get(adCat(r.prod, n2c)); x.spend += r.spend; x.rev += r.rev; x.conv += r.conv;
       x.adDays[r.d] = (x.adDays[r.d] || 0) + r.spend;
     });
     SALES.forEach(r => {
       if (r.no === 'ALL' || r.d.slice(0, 7) !== M.mk) return;
-      const x = get(mainOf(r.no)); x.net += r.net; x.orders += r.orders;
+      const x = get((MAP[r.no] && MAP[r.no].cat) || '기타'); x.net += r.net; x.orders += r.orders;
       x.netDays[r.d] = (x.netDays[r.d] || 0) + r.net;
     });
-    const rows = Object.values(acc).filter(r => r.spend || r.net).sort((a, b) => b.spend - a.spend || b.net - a.net);
-    const tS = rows.reduce((s, r) => s + r.spend, 0), tN = rows.reduce((s, r) => s + r.net, 0);
-    const shown = []; let hiddenN = 0, noAd = 0;
-    rows.forEach(r => { if (r.spend || noAd < 5 || S.allProducts) { shown.push(r); if (!r.spend) noAd++; } else hiddenN++; });
-    let html = '<table><thead><tr><th>#</th><th>상품</th><th>광고비</th><th>광고비 비중</th><th>실매출</th><th>매출 비중</th><th>실매출 ROAS</th><th>광고 ROAS</th><th>일별 상관</th><th>판단</th><th>비중 비교</th></tr></thead><tbody>';
-    shown.forEach((r, i) => {
-      const ss = pct(r.spend, tS) || 0, ns = pct(r.net, tN) || 0;
+    const all = Object.values(acc).filter(r => r.spend || r.net);
+    const cats = all.filter(r => !r.special).sort((a, b) => b.spend - a.spend || b.net - a.net);
+    const extra = all.filter(r => r.special).sort((a, b) => (a.key === COMMON ? -1 : 1));
+    const tS = all.reduce((s, r) => s + r.spend, 0), tN = cats.reduce((s, r) => s + r.net, 0);
+    const common = acc[COMMON] ? acc[COMMON].spend : 0;
+    let html = '<table><thead><tr><th>#</th><th>상품군</th><th>광고비</th><th>광고비 비중</th><th>실매출</th><th>매출 비중</th><th>실매출 ROAS</th><th>공통 포함 ROAS</th><th>광고 ROAS</th><th>일별 상관</th><th>판단</th><th>비중 비교</th></tr></thead><tbody>';
+    cats.forEach((r, i) => {
+      r.ss = pct(r.spend, tS) || 0; r.ns = pct(r.net, tN) || 0;
+      const loaded = r.spend + common * (tN ? r.net / tN : 0);
       let tag = '';
-      if (!known.has(r.key) && r.spend) tag = '<span class="pill warn">매출 연결 안 됨</span>';
-      else if (!r.spend) tag = '<span class="pill none">광고 없음</span>';
-      else if (ss >= ns * 1.5) tag = '<span class="pill over">과투자</span>';
-      else if (ns >= ss * 1.5) tag = '<span class="pill eff">효율 우위</span>';
+      if (!r.spend) tag = '<span class="pill none">광고 없음</span>';
+      else if (r.ss >= r.ns * 1.5) tag = '<span class="pill over">과투자</span>';
+      else if (r.ns >= r.ss * 1.5) tag = '<span class="pill eff">효율 우위</span>';
       const ds = Object.keys(r.adDays).filter(d => r.netDays[d] != null);
       const rr = pearson(ds.map(d => r.adDays[d]), ds.map(d => r.netDays[d]));
-      html += '<tr><td class="rk">' + (i + 1) + '</td><td title="' + esc(r.key) + '">' + esc(r.key) + '</td>'
-        + '<td><b>' + won(r.spend) + '</b></td><td>' + fmt(ss, 1) + '%</td>'
-        + '<td>' + won(r.net) + '</td><td>' + fmt(ns, 1) + '%</td>'
+      html += '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(r.key) + '</td>'
+        + '<td><b>' + won(r.spend) + '</b></td><td>' + fmt(r.ss, 1) + '%</td>'
+        + '<td>' + won(r.net) + '</td><td>' + fmt(r.ns, 1) + '%</td>'
         + '<td>' + (r.spend ? fmt(r.net / r.spend * 100) + '%' : '-') + '</td>'
+        + '<td>' + (r.spend && loaded ? fmt(r.net / loaded * 100) + '%' : '-') + '</td>'
         + '<td>' + (r.spend ? fmt(r.rev / r.spend * 100) + '%' : '-') + '</td>'
         + '<td>' + (rr == null ? '-' : fmt(rr, 2)) + '</td>'
         + '<td>' + tag + '</td>'
-        + '<td><div class="dual" title="광고비 ' + fmt(ss, 1) + '% · 실매출 ' + fmt(ns, 1) + '%"><i style="width:' + ss + '%;background:#818CF8"></i><i style="width:' + ns + '%;background:#34D399"></i></div></td></tr>';
+        + '<td><div class="dual" title="광고비 ' + fmt(r.ss, 1) + '% · 실매출 ' + fmt(r.ns, 1) + '%"><i style="width:' + r.ss + '%;background:#818CF8"></i><i style="width:' + r.ns + '%;background:#34D399"></i></div></td></tr>';
     });
-    const more = hiddenN ? '<button class="btn ghost" id="pd-more" style="margin-top:10px">광고 없는 상품 ' + hiddenN + '개 더 보기</button>'
-      : S.allProducts && noAd > 5 ? '<button class="btn ghost" id="pd-more" style="margin-top:10px">접기</button>' : '';
-    $('pd-table').innerHTML = rows.length ? html + '</tbody></table>' + more : '<div class="loading">이 달 데이터가 없습니다</div>';
-    if ($('pd-more')) $('pd-more').onclick = () => { S.allProducts = !S.allProducts; renderProducts(M); };
-    return rows.map(r => Object.assign(r, { ss: pct(r.spend, tS) || 0, ns: pct(r.net, tN) || 0 }));
+    extra.forEach(r => {
+      r.ss = pct(r.spend, tS) || 0; r.ns = 0;
+      const tag = r.key === COMMON ? '<span class="pill none">상품군에 배분 안 함</span>' : '<span class="pill warn">연결 필요</span>';
+      html += '<tr style="background:#F9FAFB"><td class="rk"></td><td>' + esc(r.key) + '</td><td><b>' + won(r.spend) + '</b></td><td>' + fmt(r.ss, 1) + '%</td>'
+        + '<td>-</td><td>-</td><td>-</td><td>-</td><td>' + (r.spend ? fmt(r.rev / r.spend * 100) + '%' : '-') + '</td><td>-</td><td>' + tag + '</td>'
+        + '<td><div class="dual"><i style="width:' + r.ss + '%;background:#818CF8"></i><i style="width:0"></i></div></td></tr>';
+    });
+    const totNet = tN, totLoaded = tS;
+    if (all.length) html += '<tr style="font-weight:700;background:#F9FAFB"><td></td><td>합계</td><td>' + won(tS) + '</td><td>100%</td><td>' + won(totNet) + '</td><td>100%</td><td>' + (tS ? fmt(totNet / tS * 100) + '%' : '-') + '</td><td>' + (totLoaded ? fmt(totNet / totLoaded * 100) + '%' : '-') + '</td><td></td><td></td><td></td><td></td></tr>';
+    $('pd-table').innerHTML = all.length ? html + '</tbody></table>'
+      + (acc[UNSET] && acc[UNSET].spend ? '<div class="note" style="margin-top:8px">(미지정) 광고비는 네이버 광고 탭 설정에서 광고그룹을 상품군에 연결하면 나뉩니다.</div>' : '')
+      : '<div class="loading">이 달 데이터가 없습니다</div>';
+    return cats.concat(extra);
   }
 
   // 핵심 포인트
@@ -624,11 +645,15 @@
         + (bySpend.ch !== byConv.ch ? ' 광고비 1위와 전환 1위가 달라 예산 재배분 여지가 있습니다.' : ''));
     }
     if (PD && PD.length) {
-      const topSpend = PD.filter(r => r.spend).sort((a, b) => b.spend - a.spend)[0];
-      const topNet = PD.slice().sort((a, b) => b.net - a.net)[0];
-      const over = PD.filter(r => r.spend && r.ss >= r.ns * 1.5).map(r => esc(r.key));
-      if (topSpend) say('상품', 'info', '광고비 1위 상품 <b>' + esc(topSpend.key) + '</b>(' + short(topSpend.spend) + '원, 실매출 ROAS ' + fmt(topSpend.net / topSpend.spend * 100) + '%), 실매출 1위 상품 <b>' + esc(topNet.key) + '</b>(' + short(topNet.net) + '원).'
-        + (over.length ? ' 광고비 비중이 매출 비중보다 크게 높은 상품: ' + over.slice(0, 3).join(', ') + '.' : ''));
+      const cats = PD.filter(r => !r.special);
+      const topSpend = cats.filter(r => r.spend).sort((a, b) => b.spend - a.spend)[0];
+      const topNet = cats.slice().sort((a, b) => b.net - a.net)[0];
+      const over = cats.filter(r => r.spend && r.ss >= r.ns * 1.5).map(r => esc(r.key));
+      const com = PD.find(r => r.key === COMMON), un = PD.find(r => r.key === UNSET);
+      if (topSpend) say('상품군', 'info', '광고비 1위 상품군 <b>' + esc(topSpend.key) + '</b>(' + short(topSpend.spend) + '원, 실매출 ROAS ' + fmt(topSpend.net / topSpend.spend * 100) + '%), 실매출 1위 <b>' + esc(topNet.key) + '</b>(' + short(topNet.net) + '원).'
+        + (over.length ? ' 광고비 비중이 매출 비중보다 크게 높은 상품군: ' + over.join(', ') + '.' : '')
+        + (com && com.spend ? ' 몰 전체 광고비 ' + short(com.spend) + '원(' + fmt(com.ss, 1) + '%)은 상품군에 나누지 않았습니다.' : '')
+        + (un && un.spend ? ' 상품군 미지정 광고비 ' + short(un.spend) + '원(' + fmt(un.ss, 1) + '%)이 있습니다.' : ''));
     }
     if (C && C.n >= 5 && C.r0 != null) {
       say('상관', Math.abs(C.r0) >= 0.4 ? 'good' : 'warn', '일별 광고비와 실매출의 상관계수 <b>' + fmt(C.r0, 2) + '</b>(' + corrWord(C.r0) + ', ' + C.n + '일)'
@@ -727,11 +752,11 @@
         const { error } = await db.rpc('import_ad_perf', { p_pass: code, p_rows: rows.slice(i, i + 800) });
         if (error) throw new Error(error.message);
       }
-      const known = new Set(Object.keys(MAP).map(mainOf));
+      const known = new Set(Object.keys(MAP).map(mainOf).concat(CATS, [COMMON, '공통']));
       const unknown = [...new Set(rows.map(r => r.product).filter(p => p && !known.has(p)))];
       msg.className = 'msg ok';
       msg.textContent = '완료: ' + rows.length + '행 (' + ds[0] + ' ~ ' + ds[ds.length - 1] + ', 매체 ' + chs.length + '개)\n' + lines.join('\n')
-        + (unknown.length ? '\n⚠ 스토어 상품과 이름이 다른 상품: ' + unknown.slice(0, 8).join(', ') + (unknown.length > 8 ? ' 외' : '') + ' — 매출과 연결되지 않습니다.' : '');
+        + (unknown.length ? '\n⚠ 상품군·스토어 상품과 맞지 않는 값: ' + unknown.slice(0, 8).join(', ') + (unknown.length > 8 ? ' 외' : '') + ' — 상품군 (미지정)으로 들어갑니다.' : '');
       $('a-file').value = '';
       await reload();
     } catch (e) {
@@ -739,11 +764,10 @@
     } finally { $('a-btn').disabled = false; }
   }
   function downloadTemplate() {
-    const names = [...new Set(Object.keys(MAP).map(mainOf))].sort();
-    const ex = names[0] || '상품명';
+    const ex = '코스메틱';
     const csv = '\uFEFF날짜,매체,캠페인,상품,광고비,노출,클릭,전환수,전환매출\n'
       + '2026-11-01,네이버 검색,브랜드_파워링크,' + ex + ',150000,12000,340,6,420000\n'
-      + '2026-11-01,메타,전환_리타겟팅,' + ex + ',120000,48000,620,4,260000\n';
+      + '2026-11-01,메타,브랜드_인지도,' + COMMON + ',120000,48000,620,4,260000\n';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'ad_upload_template.csv';
