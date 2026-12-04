@@ -225,9 +225,10 @@
           </div>
         </div>
         <div class="full">
-          <h3>광고그룹 → 스토어 상품 연결 (Overview 상품별 분석용)</h3>
+          <h3>광고그룹 → 상품군 연결 (Overview 상품군 분석용)</h3>
           <div class="form">
-            <div class="note">상품을 고르면 Overview '상품별 광고 소진 BEST'에서 실매출과 연결됩니다. 비워 두면 상품 미지정.</div>
+            <div class="note">여러 상품이 섞인 그룹은 상품군으로, 몰 전체·브랜드 홍보 그룹은 <b>공통(몰 전체)</b>으로 고르세요. 공통은 상품군에 나누지 않고 따로 집계합니다. 비워 두면 미지정.</div>
+            <button class="btn ghost" id="m-guess" style="justify-self:start">그룹 이름으로 자동 추천 (빈칸만 채움)</button>
             <div class="map-list" id="map-list"></div>
             <label style="max-width:320px">업로드 코드<input type="password" id="m-code" autocomplete="off"></label>
             <button class="btn sm" id="m-btn" style="justify-self:start">연결 저장</button>
@@ -649,12 +650,32 @@
       if (!mk || r.d.slice(0, 7) === mk) x.cost += r.cost;
     });
     const list = Object.values(g).sort((a, b) => b.cost - a.cost);
-    const opts = p => '<option value="">(미지정)</option>' + PRODUCTS.map(n => '<option' + (n === p ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    const opts = p => '<option value="">(미지정)</option>' + MAP_OPTS.concat(p && MAP_OPTS.indexOf(p) < 0 ? [p] : []).map(n => '<option' + (n === p ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
     $('map-list').innerHTML = !list.length ? '<div class="loading">보고서를 올리면 광고그룹이 나옵니다</div>'
-      : '<table><thead><tr><th class="l">캠페인 › 광고그룹</th><th>이번 달 광고비</th><th class="l" style="width:42%">스토어 상품</th></tr></thead><tbody>'
+      : '<table><thead><tr><th class="l">캠페인 › 광고그룹</th><th>이번 달 광고비</th><th class="l" style="width:42%">상품군</th></tr></thead><tbody>'
         + list.map((x, i) => '<tr><td class="l" title="' + esc(x.camp + ' › ' + x.grp) + '"><span class="dot" style="background:' + typeColor(x.type) + '"></span>' + esc(x.grp || '(없음)') + '<span class="sub2">' + esc(x.camp) + '</span></td><td>' + won(x.cost) + '</td><td class="l"><select data-i="' + i + '">' + opts(MAP[x.camp + '|' + x.grp] || '') + '</select></td></tr>').join('')
         + '</tbody></table>';
     $('map-list').dataset.list = JSON.stringify(list.map(x => [x.camp, x.grp]));
+  }
+  // 그룹 이름으로 상품군 추측 (확실한 것만)
+  const MAP_OPTS = ['코스메틱', '메디컬', '의약외품', '공통(몰 전체)'];
+  function guessCat(camp, grp) {
+    const g = String(grp || ''), all = camp + ' ' + g;
+    if (/패치/.test(g)) return '의약외품';
+    if (/b5|화이트닝|미백|필링|클렌저|클렌징|비누|화장품/i.test(g)) return '코스메틱';
+    if (/드레싱|더말|테라솝|화상|인텐시브|하이드로|의료|수딩|상처/.test(g)) return '메디컬';
+    if (/자사명|브랜드|a[li]{2}|전체|콘텐츠/i.test(g) || /브랜드검색/.test(all)) return '공통(몰 전체)';
+    return '';
+  }
+  function guessAll() {
+    const list = JSON.parse($('map-list').dataset.list || '[]');
+    let n = 0;
+    document.querySelectorAll('#map-list select').forEach(sel => {
+      const x = list[+sel.dataset.i]; if (!x || sel.value) return;
+      const c = guessCat(x[0], x[1]); if (c) { sel.value = c; sel.style.background = '#FEF9C3'; n++; }
+    });
+    $('m-msg').className = 'msg';
+    $('m-msg').textContent = n + '개 그룹을 추천으로 채웠습니다(노란색). 확인 후 [연결 저장]을 눌러야 반영됩니다.';
   }
   function fillFixed() {
     const f = FIXED.find(x => x.month === $('f-month').value && x.camp === $('f-camp').value);
@@ -810,7 +831,7 @@
     const { error } = await db.rpc('set_naver_map', { p_pass: code, p_rows: rows });
     $('m-btn').disabled = false;
     if (error) { msg.className = 'msg err'; msg.textContent = /코드/.test(error.message) ? '업로드 코드가 맞지 않습니다.' : '실패: ' + error.message; return; }
-    msg.className = 'msg ok'; msg.textContent = rows.length + '개 광고그룹 연결을 저장하고 Overview에 반영했습니다.';
+    msg.className = 'msg ok'; msg.textContent = rows.length + '개 광고그룹 상품군 연결을 저장하고 Overview에 반영했습니다.';
     await reload();
   }
 
@@ -825,6 +846,7 @@
   $('u-btn').onclick = upload;
   $('f-btn').onclick = saveFixed;
   $('m-btn').onclick = saveMap;
+  $('m-guess').onclick = guessAll;
   $('lock-btn').onclick = () => { const c = $('lock-code').value.trim(); if (c) unlock(c); };
   $('lock-code').onkeydown = e => { if (e.key === 'Enter') $('lock-btn').click(); };
   $('lock-out').onclick = () => { store.del('store_view_code'); location.reload(); };
