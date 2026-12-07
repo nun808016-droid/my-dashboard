@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메타 광고 성과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --main: #1877F2; --main-dark: #0B5CC9; --main-soft: #BCD7FB; --main-light: #EAF2FE;
+    --text: #111827; --sub: #6B7280; --line: #E5E7EB; --bg-soft: #F9FAFB;
+    --up: #059669; --down: #DC2626; --warn: #D97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Pretendard', -apple-system, sans-serif; background: #fff; color: var(--text); padding: 32px 24px 48px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 24px; font-weight: 700; }
+  .updated { font-size: 13px; color: var(--sub); margin-top: 4px; }
+  .note { font-size: 12px; color: var(--sub); }
+  button { font-family: inherit; cursor: pointer; }
+  .error { display: none; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; }
+  .info { background: var(--main-light); color: #0B3B7A; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; }
+  .eyebrow { font-size: 12px; font-weight: 700; color: var(--main-dark); margin: 28px 0 10px; }
+
+  .lock { max-width: 360px; margin: 80px auto; text-align: center; }
+  .lock h2 { font-size: 20px; margin-bottom: 8px; }
+  .lock p { font-size: 14px; color: var(--sub); margin-bottom: 20px; }
+  .lock input { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; margin-bottom: 10px; }
+  .btn { background: var(--main); color: #fff; border: none; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 600; width: 100%; }
+  .btn:disabled { opacity: .5; }
+  .btn.ghost { background: #fff; color: var(--text); border: 1px solid var(--line); width: auto; padding: 8px 12px; font-size: 13px; font-weight: 500; }
+  .btn.sm { width: auto; padding: 9px 14px; font-size: 14px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 14px 16px; background: var(--bg-soft); border-radius: 14px; margin-bottom: 16px; }
+  .ctl-label { font-size: 12px; color: var(--sub); margin-right: 6px; }
+  select, .controls input { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; background: #fff; }
+  .controls input { width: 80px; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: none; background: none; padding: 7px 11px; border-radius: 7px; font-size: 13px; color: var(--sub); }
+  .seg button.on { background: var(--main); color: #fff; font-weight: 600; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; margin-bottom: 16px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .panel h2 { font-size: 16px; font-weight: 700; }
+  svg { width: 100%; height: auto; display: block; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .card .label { font-size: 12px; color: var(--sub); margin-bottom: 6px; }
+  .card .value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .value small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 2px; }
+  .card .desc { font-size: 11px; color: var(--sub); margin-top: 4px; line-height: 1.5; }
+  .card.hl { border-color: var(--main); }
+  .card.hl .value { color: var(--main-dark); }
+  .delta { font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.flat { color: var(--sub); font-weight: 400; }
+
+  .insights { list-style: none; display: grid; gap: 10px; }
+  .insights li { display: flex; gap: 10px; font-size: 14px; line-height: 1.6; }
+  .tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--main-light); color: var(--main-dark); height: fit-content; margin-top: 2px; }
+  .tag.warn { background: #FEF3C7; color: var(--warn); } .tag.bad { background: #FEE2E2; color: var(--down); } .tag.good { background: #D1FAE5; color: var(--up); }
+
+  .funnel { display: grid; gap: 10px; }
+  .f-row { display: grid; grid-template-columns: 90px 1fr 120px; gap: 10px; align-items: center; font-size: 13px; }
+  .f-bar { height: 22px; background: #F3F4F6; border-radius: 6px; overflow: hidden; }
+  .f-bar i { display: block; height: 100%; background: var(--main); border-radius: 6px; min-width: 2px; }
+  .f-row span { text-align: right; color: var(--sub); font-size: 12px; }
+  .f-rate { font-size: 12px; color: var(--sub); padding-left: 100px; margin-top: -6px; }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+  th, td { padding: 9px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid #F3F4F6; }
+  th { font-size: 12px; font-weight: 600; color: var(--sub); border-bottom: 1px solid var(--line); }
+  th.l, td.l { text-align: left; }
+  td.l { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+  tr.sum td { font-weight: 700; background: var(--bg-soft); }
+  tr.camp { cursor: pointer; }
+  tr.camp td.l::before { content: '▸ '; color: var(--sub); }
+  tr.camp.open td.l::before { content: '▾ '; }
+  tr.camp td { font-weight: 600; }
+  tr.grp td.l { padding-left: 26px; color: #374151; }
+  tr.grp td { font-size: 12px; }
+  .sub2 { display: block; font-size: 11px; color: var(--sub); font-weight: 400; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
+  .dual { display: grid; gap: 3px; width: 110px; margin-left: auto; }
+  .dual i { display: block; height: 7px; border-radius: 99px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .pill.bad { background: #FEE2E2; color: var(--down); } .pill.good { background: #D1FAE5; color: var(--up); } .pill.none { background: #F3F4F6; color: var(--sub); } .pill.warn { background: #FEF3C7; color: var(--warn); } .pill.blue { background: var(--main-light); color: var(--main-dark); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--sub); margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .legend i.ln { height: 0; border-top: 2.5px solid #111827; border-radius: 0; width: 16px; vertical-align: 3px; }
+  .more { margin-top: 10px; }
+
+  details.setup { border: 1px dashed var(--main-soft); border-radius: 16px; padding: 16px 20px; margin-top: 8px; }
+  details.setup summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+  .setup-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
+  .setup-body h3 { font-size: 14px; margin-bottom: 8px; }
+  .form { display: grid; gap: 8px; }
+  .form label { font-size: 12px; color: var(--sub); display: grid; gap: 4px; }
+  .form input, .form select { font: inherit; font-size: 14px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; width: 100%; }
+  .msg { font-size: 13px; line-height: 1.7; white-space: pre-line; }
+  .msg.ok { color: var(--up); } .msg.err { color: var(--down); }
+  .map-list { max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .map-list table { min-width: 0; font-size: 12px; }
+  .map-list td, .map-list th { padding: 7px 8px; }
+  .map-list select { width: 100%; font-size: 12px; padding: 5px 6px; }
+
+  .loading { color: var(--sub); font-size: 14px; padding: 24px 0; text-align: center; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { .grid2, .setup-body { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { body { padding: 20px 14px 32px; } h1 { font-size: 20px; } .card .value { font-size: 19px; } .f-row { grid-template-columns: 70px 1fr 96px; } .f-rate { padding-left: 80px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="lock" id="lock">
+    <h2>메타 광고 성과</h2>
+    <p>고객사 데이터라 조회 코드가 필요합니다. (스토어 매출과 같은 코드)</p>
+    <input type="password" id="lock-code" placeholder="조회 코드" autocomplete="off">
+    <button class="btn" id="lock-btn">열기</button>
+    <div class="error" id="lock-err" style="margin-top:12px"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <div>
+        <h1>메타 광고 성과</h1>
+        <div class="updated" id="updated">-</div>
+      </div>
+      <button class="btn ghost" id="lock-out">잠그기</button>
+    </header>
+
+    <div class="error" id="error"></div>
+    <div class="info hidden" id="need"></div>
+
+    <div class="controls">
+      <div><span class="ctl-label">월</span><select id="month"></select></div>
+      <div><span class="ctl-label">캠페인 목적</span><span class="seg" id="seg-obj"></span></div>
+      <div><span class="ctl-label">목표 ROAS</span><input type="number" id="target" min="0" step="10">%</div>
+    </div>
+    <div class="controls" style="margin-top:-6px">
+      <div><span class="ctl-label">랜딩</span><span class="seg" id="seg-land"></span></div>
+      <span class="note" id="basis"></span>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>이번 달 핵심 포인트</h2><span class="note">비교는 전월 같은 일수 기준</span></div>
+      <ul class="insights" id="insights"></ul>
+    </section>
+
+    <div class="eyebrow">전체 효율 · 전월 동기간 대비</div>
+    <section class="cards" id="cards"></section>
+
+    <section class="grid2">
+      <div class="panel"><div class="panel-head"><h2>전환 퍼널</h2><span class="note">노출 → 링크 클릭 → 장바구니 → 구매</span></div><div class="funnel" id="funnel"></div></div>
+      <div class="panel"><div class="panel-head"><h2>랜딩 · 타겟별</h2><span class="note">캠페인 이름 규칙(월-번호_랜딩-주제_타겟-목적)으로 구분</span></div><div class="table-wrap" id="land-table"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>일별 지출 · 링크 CPC</h2><span class="note" id="daily-note"></span></div>
+      <div id="daily"></div>
+      <div class="legend" id="daily-legend"></div>
+    </section>
+
+    <div class="eyebrow">운영 단위 · 캠페인 › 광고 세트</div>
+    <section class="panel">
+      <div class="panel-head"><h2>캠페인 · 광고 세트</h2><span class="note">캠페인 줄을 누르면 광고 세트가 펼쳐집니다 · 지출 순</span></div>
+      <div class="table-wrap" id="camp-table"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>소재</h2>
+        <span class="seg" id="seg-ad"><button data-v="spend">지출 TOP</button><button data-v="ctr">CTR 높은 순</button><button data-v="conv">장바구니·구매 발생</button></span>
+      </div>
+      <div class="table-wrap" id="ad-table"></div>
+      <div class="note" style="margin-top:8px">CTR 순위는 지출이 이 달 전체의 1% 이상인 소재만. 15초 시청률 = 15초 ThruPlay ÷ 동영상 재생.</div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel"><div class="panel-head"><h2>지면별</h2><span class="note">플랫폼 · 노출 위치</span></div><div class="table-wrap" id="place-table"></div></div>
+      <div class="panel"><div class="panel-head"><h2>기기별</h2></div><div class="table-wrap" id="dev-table"></div></div>
+    </section>
+
+    <details class="setup" id="setup">
+      <summary>설정 · 보고서 올리기 / 상품군 연결</summary>
+      <div class="setup-body">
+        <div>
+          <h3>메타 보고서 올리기 (엑셀·CSV, 여러 개 가능)</h3>
+          <div class="form">
+            <div class="note">광고관리자에서 <b>일 단위</b>로 내려받은 보고서를 그대로 올리면 됩니다. 필요한 열: 일, 캠페인 이름, 광고 세트 이름, 광고 이름, 지출 금액 (KRW), 노출, 링크 클릭, 구매, 구매 전환값 (플랫폼·노출 위치·기기·장바구니·동영상 열은 있으면 사용). 같은 기간·캠페인은 새 파일 값으로 바뀌고, Overview·마케팅 탭에도 반영됩니다.</div>
+            <input type="file" id="u-file" accept=".csv,.xlsx,.xls" multiple>
+            <label>업로드 코드<input type="password" id="u-code" autocomplete="off"></label>
+            <button class="btn sm" id="u-btn">올리기</button>
+            <div class="msg" id="u-msg"></div>
+          </div>
+        </div>
+        <div>
+          <h3>캠페인 → 상품군 연결 (Overview 상품군 분석용)</h3>
+          <div class="form">
+            <div class="note">프로모션·상시처럼 몰 전체를 미는 캠페인은 <b>공통(몰 전체)</b>으로 고르세요.</div>
+            <button class="btn ghost" id="m-guess" style="justify-self:start">캠페인 이름으로 자동 추천 (빈칸만 채움)</button>
+            <div class="map-list" id="map-list"></div>
+            <label>업로드 코드<input type="password" id="m-code" autocomplete="off"></label>
+            <button class="btn sm" id="m-btn" style="justify-self:start">연결 저장</button>
+            <div class="msg" id="m-msg"></div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ===== 연결 정보 =====
+  const SUPABASE_URL = 'https://ikekiystqsnxwlhrtuaf.supabase.co';
+  const KEY = 'sb_publishable_oFHY4cmgLGRl_CH04bQmVQ_iaWXoubg';
+  // =====================
+
+  const { createClient } = supabase;
+  const db = createClient(SUPABASE_URL, KEY);
+
+  const $ = id => document.getElementById(id);
+  const DAY = 86400000;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = (n, d = 0) => Number(n || 0).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const won = n => fmt(n) + '원';
+  const short = n => { const a = Math.abs(n); if (a >= 1e8) return fmt(n / 1e8, 1) + '억'; if (a >= 1e4) return fmt(n / 1e4, a >= 1e6 ? 0 : 1) + '만'; return fmt(n); };
+  const pct = (a, b) => b ? a / b * 100 : null;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const tm = d => Date.parse(d + 'T00:00:00Z');
+  const ymd = t => new Date(t).toISOString().slice(0, 10);
+  const addDays = (d, n) => ymd(tm(d) + n * DAY);
+  const monthDays = mk => new Date(Date.UTC(+mk.slice(0, 4), +mk.slice(5, 7), 0)).getUTCDate();
+  const prevMonth = mk => { let y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (m < 1) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
+  const BAD = String.fromCharCode(0xFFFD);
+  const OBJ_COLOR = { '구매전환': '#1877F2', '트래픽': '#F59E0B', '기타': '#9CA3AF' };
+
+  // ---------- 데이터 ----------
+  let ROWS = [], MAP = {}, MONTHS = [];
+  const S = { month: null, obj: 'all', land: 'all', ad: 'spend', adAll: false, open: {}, target: +(store.get('meta_target_roas') || 300) };
+
+  // 캠페인 이름 규칙: 11월-03_API-상시_잠재-구매전환
+  const NAME_CACHE = {};
+  function parseName(c) {
+    if (NAME_CACHE[c]) return NAME_CACHE[c];
+    const p = String(c).split('_');
+    const land = p[1] ? p[1].split('-')[0] : '';
+    const last = p.length > 2 ? p[p.length - 1] : '';
+    const aud = /리타겟/.test(last) ? '리타겟' : /잠재/.test(last) ? '잠재' : '기타';
+    return (NAME_CACHE[c] = { land: land || '기타', aud });
+  }
+  function objOf(o) {
+    const s = String(o || '').toUpperCase();
+    if (/SALES|CONVERSION|판매/.test(s)) return '구매전환';
+    if (/LINK_CLICKS|TRAFFIC|트래픽/.test(s)) return '트래픽';
+    return '기타';
+  }
+
+  async function fetchData(code, from, to) {
+    const { data, error } = await db.rpc('get_meta_data', { p_pass: code, p_from: from, p_to: to });
+    if (error) throw error;
+    return data;
+  }
+  async function unlock(code) {
+    $('lock-err').style.display = 'none';
+    $('lock-btn').disabled = true; $('lock-btn').textContent = '확인 중…';
+    try {
+      const d = await fetchData(code, null, null);
+      store.set('store_view_code', code);
+      ingest(d, true);
+      $('lock').classList.add('hidden'); $('app').classList.remove('hidden');
+    } catch (err) {
+      store.del('store_view_code');
+      $('lock').classList.remove('hidden'); $('app').classList.add('hidden');
+      $('lock-err').style.display = 'block';
+      $('lock-err').textContent = /코드/.test(err.message) ? '코드가 맞지 않습니다.' : '불러오기 오류: ' + err.message;
+    } finally { $('lock-btn').disabled = false; $('lock-btn').textContent = '열기'; }
+  }
+  async function loadMonth(mk) {
+    const code = store.get('store_view_code'); if (!code) return;
+    const from = prevMonth(mk) + '-01', to = mk + '-' + String(monthDays(mk)).padStart(2, '0');
+    $('basis').textContent = '불러오는 중…';
+    try { ingest(await fetchData(code, from, to), false); }
+    catch (e) { $('error').style.display = 'block'; $('error').textContent = '불러오기 오류: ' + e.message; }
+  }
+  async function reload() { if (S.month) await loadMonth(S.month); }
+
+  function ingest(d, first) {
+    ROWS = (d.rows || []).map(r => {
+      const n = parseName(r[2]);
+      return { d: r[0], obj: objOf(r[1]), camp: r[2], set: r[3], ad: r[4], plat: r[5], place: r[6], dev: r[7],
+        imp: +r[8], clkAll: +r[9], link: +r[10], spend: +r[11], plays: +r[12], thru: +r[13], buy: +r[14], buyVal: +r[15], cart: +r[16], cartVal: +r[17], view: +r[18],
+        land: n.land, aud: n.aud };
+    });
+    MAP = {}; (d.map || []).forEach(m => { MAP[m[0]] = m[1]; });
+    MONTHS = d.months || [];
+    $('month').innerHTML = MONTHS.map(m => '<option value="' + m + '">' + m.replace('-', '년 ') + '월</option>').join('');
+    if (first || !S.month || MONTHS.indexOf(S.month) < 0) S.month = MONTHS[0] || null;
+    if (S.month) $('month').value = S.month;
+    $('updated').textContent = MONTHS.length ? '데이터 ' + MONTHS[MONTHS.length - 1] + ' ~ ' + (d.max || '-') + ' · 광고관리자 원본 업로드 기준' : '아직 업로드된 메타 보고서가 없습니다';
+    render();
+  }
+
+  function rowsIn(from, to, opt) {
+    opt = opt || {};
+    return ROWS.filter(r => r.d >= from && r.d <= to
+      && (opt.ignoreObj || S.obj === 'all' || r.obj === S.obj)
+      && (opt.ignoreLand || S.land === 'all' || r.land === S.land));
+  }
+  function agg(list) {
+    const a = { spend: 0, imp: 0, link: 0, clkAll: 0, plays: 0, thru: 0, buy: 0, buyVal: 0, cart: 0, cartVal: 0, view: 0 };
+    list.forEach(r => { for (const k in a) a[k] += r[k]; });
+    a.cpm = a.imp ? a.spend / a.imp * 1000 : null;
+    a.ctr = a.imp ? a.link / a.imp * 100 : null;
+    a.cpc = a.link ? a.spend / a.link : null;
+    a.roas = a.spend ? a.buyVal / a.spend * 100 : null;
+    a.cpa = a.buy ? a.spend / a.buy : null;
+    a.cpcart = a.cart ? a.spend / a.cart : null;
+    a.thruRate = a.plays ? a.thru / a.plays * 100 : null;
+    return a;
+  }
+  function groupBy(list, keyFn) {
+    const m = {};
+    list.forEach(r => { const k = keyFn(r); (m[k] || (m[k] = [])).push(r); });
+    return m;
+  }
+  function period() {
+    const mk = S.month;
+    const inMonth = ROWS.filter(r => r.d.slice(0, 7) === mk).map(r => r.d).sort();
+    const lastD = inMonth.length ? inMonth[inMonth.length - 1] : mk + '-' + String(monthDays(mk)).padStart(2, '0');
+    const n = +lastD.slice(8);
+    const pm = prevMonth(mk), pn = Math.min(n, monthDays(pm));
+    return { from: mk + '-01', to: lastD, n, pFrom: pm + '-01', pTo: pm + '-' + String(pn).padStart(2, '0'), hasPrev: ROWS.some(r => r.d.slice(0, 7) === pm) };
+  }
+
+  // ---------- 그리기 ----------
+  function segButtons(id, values, cur, onPick, colorOf) {
+    $(id).innerHTML = '<button data-v="all">전체</button>' + values.map(v => '<button data-v="' + esc(v) + '">' + (colorOf ? '<span class="dot" style="background:' + colorOf(v) + '"></span>' : '') + esc(v) + '</button>').join('');
+    document.querySelectorAll('#' + id + ' button').forEach(b => { b.classList.toggle('on', b.dataset.v === cur); b.onclick = () => onPick(b.dataset.v); });
+  }
+  function render() {
+    $('target').value = S.target;
+    document.querySelectorAll('#seg-ad button').forEach(b => b.classList.toggle('on', b.dataset.v === S.ad));
+    if (!S.month) {
+      $('need').innerHTML = '아직 데이터가 없습니다. 아래 <b>설정</b>을 열고 메타 보고서를 올려 주세요.';
+      $('need').classList.remove('hidden'); $('setup').open = true;
+      ['insights', 'cards', 'funnel', 'land-table', 'daily', 'camp-table', 'ad-table', 'place-table', 'dev-table'].forEach(id => { $(id).innerHTML = ''; });
+      renderMapList(); return;
+    }
+    $('need').classList.add('hidden');
+    const P = period();
+    const monthRows = ROWS.filter(r => r.d >= P.from && r.d <= P.to);
+    const objs = ['구매전환', '트래픽', '기타'].filter(o => monthRows.some(r => r.obj === o));
+    if (S.obj !== 'all' && objs.indexOf(S.obj) < 0) S.obj = 'all';
+    segButtons('seg-obj', objs, S.obj, v => { S.obj = v; render(); }, o => OBJ_COLOR[o]);
+    const lands = [...new Set(monthRows.map(r => r.land))].sort();
+    if (S.land !== 'all' && lands.indexOf(S.land) < 0) S.land = 'all';
+    segButtons('seg-land', lands, S.land, v => { S.land = v; render(); });
+    $('basis').textContent = P.from.slice(5).replace('-', '/') + ' ~ ' + P.to.slice(5).replace('-', '/') + ' (' + P.n + '일)' + (P.hasPrev ? ' vs 전월 ' + P.pFrom.slice(5).replace('-', '/') + ' ~ ' + P.pTo.slice(5).replace('-', '/') : ' · 전월 데이터 없음');
+
+    const A = agg(rowsIn(P.from, P.to)), B = P.hasPrev ? agg(rowsIn(P.pFrom, P.pTo)) : null;
+    renderCards(A, B);
+    renderFunnel(A);
+    const L = renderLand(P);
+    renderDaily(P);
+    const C = renderCamps(P);
+    const AD = renderAds(P);
+    const PL = renderPlaces(P);
+    renderDevices(P);
+    renderInsights(P, A, B, L, C, AD, PL);
+    renderMapList();
+  }
+
+  function delta(cur, prev, unit, invert) {
+    if (cur == null || prev == null) return '<div class="delta flat">전월 비교 없음</div>';
+    const diff = unit === '%p' ? cur - prev : (prev ? (cur - prev) / prev * 100 : null);
+    if (diff == null) return '<div class="delta flat">전월 비교 없음</div>';
+    const good = invert ? diff < 0 : diff > 0;
+    const cls = Math.abs(diff) < 0.05 ? 'flat' : good ? 'up' : 'down';
+    return '<div class="delta ' + cls + '">' + (cls === 'flat' ? '변화 없음' : (diff > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(diff), 1) + (unit === '%p' ? '%p' : '%')) + ' <span class="note">전월</span></div>';
+  }
+  function renderCards(A, B) {
+    const b = k => B ? B[k] : null;
+    const card = (label, val, small, desc, dl, hl) => '<div class="card' + (hl ? ' hl' : '') + '"><div class="label">' + label + '</div><div class="value">' + val + (small ? '<small>' + small + '</small>' : '') + '</div>' + dl + '<div class="desc">' + desc + '</div></div>';
+    const n = (v, u, d) => v == null ? ['-', ''] : [fmt(v, d || 0), u];
+    $('cards').innerHTML =
+        card('지출', fmt(A.spend), '원', '광고관리자 지출 금액', delta(A.spend, b('spend'), '%'))
+      + card('링크 클릭', fmt(A.link), '회', 'CTR ' + (A.ctr == null ? '-' : fmt(A.ctr, 2) + '%') + ' (링크 클릭 ÷ 노출)', delta(A.link, b('link'), '%'))
+      + card('링크 CPC', ...n(A.cpc, '원'), '링크 클릭 1회당 지출', delta(A.cpc, b('cpc'), '%', true), true)
+      + card('노출', fmt(A.imp), '회', 'CPM ' + (A.cpm == null ? '-' : won(A.cpm)), delta(A.imp, b('imp'), '%'))
+      + card('장바구니', fmt(A.cart), '건', '장바구니당 ' + (A.cpcart == null ? '-' : won(A.cpcart)), delta(A.cart, b('cart'), '%'))
+      + card('구매', fmt(A.buy), '건', 'CPA ' + (A.cpa == null ? '-' : won(A.cpa)), delta(A.buy, b('buy'), '%'))
+      + card('구매 전환값', fmt(A.buyVal), '원', '메타가 집계한 구매 금액', delta(A.buyVal, b('buyVal'), '%'))
+      + card('구매 ROAS', ...n(A.roas, '%'), '구매 전환값 ÷ 지출', delta(A.roas, b('roas'), '%p'));
+  }
+  function renderFunnel(A) {
+    const steps = [['노출', A.imp], ['링크 클릭', A.link], ['장바구니', A.cart], ['구매', A.buy]];
+    const top = Math.max(A.imp, 1);
+    let h = '';
+    steps.forEach((s, i) => {
+      const w = s[1] ? Math.max(Math.log10(s[1] + 1) / Math.log10(top + 1) * 100, 2) : 0;
+      h += '<div class="f-row"><b>' + s[0] + '</b><div class="f-bar"><i style="width:' + w + '%"></i></div><span>' + fmt(s[1]) + '</span></div>';
+      if (i < steps.length - 1) {
+        const r = pct(steps[i + 1][1], s[1]);
+        h += '<div class="f-rate">↓ ' + (r == null ? '-' : fmt(r, r < 1 ? 2 : 1) + '%') + '</div>';
+      }
+    });
+    $('funnel').innerHTML = h + '<div class="note" style="margin-top:4px">막대 길이는 로그 비율(작은 단계도 보이도록)</div>';
+  }
+  const HEAD = '<th>지출</th><th>노출</th><th>링크 클릭</th><th>CTR</th><th>CPC</th><th>장바구니</th><th>구매</th><th>구매 전환값</th><th>ROAS</th>';
+  const cells = a => '<td>' + won(a.spend) + '</td><td>' + fmt(a.imp) + '</td><td>' + fmt(a.link) + '</td><td>' + (a.ctr == null ? '-' : fmt(a.ctr, 2) + '%') + '</td><td>' + (a.cpc == null ? '-' : won(a.cpc)) + '</td>'
+    + '<td>' + fmt(a.cart) + '</td><td><b>' + fmt(a.buy) + '</b></td><td>' + won(a.buyVal) + '</td><td><b>' + (a.roas == null ? '-' : fmt(a.roas) + '%') + '</b></td>';
+
+  function renderLand(P) {
+    const list = rowsIn(P.from, P.to, { ignoreLand: true }), tot = agg(list);
+    const g = groupBy(list, r => r.land + '|' + r.aud);
+    const rows = Object.keys(g).map(k => Object.assign(agg(g[k]), { land: k.split('|')[0], aud: k.split('|')[1] })).sort((a, b) => b.spend - a.spend);
+    let h = '<table style="min-width:560px"><thead><tr><th class="l">랜딩 · 타겟</th><th>지출</th><th>비중</th><th>CTR</th><th>CPC</th><th>장바구니</th><th>구매</th><th>ROAS</th></tr></thead><tbody>';
+    rows.forEach(a => { h += '<tr' + (S.land !== 'all' && S.land !== a.land ? ' style="opacity:.45"' : '') + '><td class="l">' + esc(a.land) + ' · ' + esc(a.aud) + '</td><td>' + won(a.spend) + '</td><td>' + fmt(pct(a.spend, tot.spend) || 0, 1) + '%</td><td>' + (a.ctr == null ? '-' : fmt(a.ctr, 2) + '%') + '</td><td>' + (a.cpc == null ? '-' : won(a.cpc)) + '</td><td>' + fmt(a.cart) + '</td><td>' + fmt(a.buy) + '</td><td><b>' + (a.roas == null ? '-' : fmt(a.roas) + '%') + '</b></td></tr>'; });
+    $('land-table').innerHTML = rows.length ? h + '</tbody></table>' : '<div class="loading">데이터 없음</div>';
+    return rows;
+  }
+
+  function niceTop(v) { if (v <= 0) return 1; const mag = Math.pow(10, Math.floor(Math.log10(v))), n = v / mag; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag; }
+  function renderDaily(P) {
+    const list = rowsIn(P.from, P.to);
+    const days = []; for (let d = P.from; d <= P.to; d = addDays(d, 1)) days.push(d);
+    const objs = ['구매전환', '트래픽', '기타'].filter(o => list.some(r => r.obj === o));
+    const byDay = groupBy(list, r => r.d);
+    const stack = days.map(d => { const g = groupBy(byDay[d] || [], r => r.obj); return objs.map(o => g[o] ? g[o].reduce((s, r) => s + r.spend, 0) : 0); });
+    const cpc = days.map(d => agg(byDay[d] || []).cpc);
+    const W = 760, H = 270, pad = { top: 16, right: 52, bottom: 30, left: 52 };
+    const cw = W - pad.left - pad.right, ch = H - pad.top - pad.bottom;
+    const sTop = niceTop(Math.max(...stack.map(s => s.reduce((a, b) => a + b, 0)), 1) * 1.1);
+    const cTop = niceTop(Math.max(...cpc.map(v => v || 0), 1) * 1.1);
+    const slot = cw / Math.max(days.length, 1), bw = Math.max(3, slot * 0.62);
+    const x = i => pad.left + slot * i + slot / 2;
+    const yS = v => pad.top + ch - v / sTop * ch, yC = v => pad.top + ch - v / cTop * ch;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="일별 지출과 링크 CPC">';
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.top + ch - ch * i / 4;
+      svg += '<line x1="' + pad.left + '" x2="' + (W - pad.right) + '" y1="' + y + '" y2="' + y + '" stroke="#F0F1F3"/>';
+      svg += '<text x="' + (pad.left - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="#6B7280">' + short(sTop * i / 4) + '</text>';
+      svg += '<text x="' + (W - pad.right + 6) + '" y="' + (y + 4) + '" font-size="10" fill="#111827">' + fmt(cTop * i / 4) + '원</text>';
+    }
+    stack.forEach((s, i) => {
+      let base = 0;
+      s.forEach((v, j) => {
+        if (!v) return;
+        svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + yS(base + v) + '" width="' + bw + '" height="' + (yS(base) - yS(base + v)) + '" fill="' + OBJ_COLOR[objs[j]] + '" fill-opacity=".75"><title>' + days[i] + ' ' + objs[j] + ' ' + won(v) + '</title></rect>';
+        base += v;
+      });
+    });
+    let path = '', pen = false;
+    cpc.forEach((v, i) => { if (v == null) { pen = false; return; } path += (pen ? ' L ' : ' M ') + x(i).toFixed(1) + ' ' + yC(v).toFixed(1); pen = true; });
+    svg += '<path d="' + path.trim() + '" fill="none" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>';
+    cpc.forEach((v, i) => { if (v != null) svg += '<circle cx="' + x(i) + '" cy="' + yC(v) + '" r="2.6" fill="#111827"><title>' + days[i] + ' CPC ' + won(v) + '</title></circle>'; });
+    const every = Math.ceil(days.length / 10);
+    days.forEach((d, i) => { if (i % every === 0) svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#6B7280">' + (+d.slice(5, 7)) + '/' + (+d.slice(8)) + '</text>'; });
+    $('daily').innerHTML = svg + '</svg>';
+    $('daily-legend').innerHTML = objs.map(o => '<span><i style="background:' + OBJ_COLOR[o] + '"></i>' + o + ' 지출</span>').join('') + '<span><i class="ln"></i>링크 CPC (오른쪽 축)</span>';
+    $('daily-note').textContent = (S.obj === 'all' ? '전체 목적' : S.obj) + (S.land === 'all' ? '' : ' · 랜딩 ' + S.land);
+  }
+
+  function pill(a, obj) {
+    if (obj === '트래픽') return '<span class="pill blue">트래픽</span>';
+    if (a.spend > 0 && !a.buy && !a.cart) return '<span class="pill none">전환 없음</span>';
+    if (a.roas != null && a.roas >= S.target) return '<span class="pill good">목표 달성</span>';
+    if (a.roas != null && a.roas < S.target / 2) return '<span class="pill bad">목표 미달</span>';
+    return '';
+  }
+  function renderCamps(P) {
+    const list = rowsIn(P.from, P.to), tot = agg(list);
+    const byC = groupBy(list, r => r.camp);
+    const camps = Object.keys(byC).map(k => Object.assign(agg(byC[k]), { key: k, obj: byC[k][0].obj, rows: byC[k] })).sort((a, b) => b.spend - a.spend);
+    if (!camps.length) { $('camp-table').innerHTML = '<div class="loading">이 달 데이터가 없습니다</div>'; return []; }
+    let h = '<table><thead><tr><th class="l">캠페인 / 광고 세트</th>' + HEAD + '<th>지출 비중</th><th>판단</th></tr></thead><tbody>';
+    camps.forEach((c, ci) => {
+      const open = !!S.open[c.key];
+      h += '<tr class="camp' + (open ? ' open' : '') + '" data-c="' + ci + '"><td class="l" title="' + esc(c.key) + '"><span class="dot" style="background:' + OBJ_COLOR[c.obj] + '"></span>' + esc(c.key) + '</td>' + cells(c) + '<td>' + fmt(pct(c.spend, tot.spend) || 0, 1) + '%</td><td>' + pill(c, c.obj) + '</td></tr>';
+      if (open) {
+        const byS = groupBy(c.rows, r => r.set);
+        Object.keys(byS).map(k => Object.assign(agg(byS[k]), { key: k })).sort((a, b) => b.spend - a.spend).forEach(s => {
+          h += '<tr class="grp"><td class="l" title="' + esc(s.key) + '">' + esc(s.key) + '</td>' + cells(s) + '<td>' + fmt(pct(s.spend, tot.spend) || 0, 1) + '%</td><td>' + pill(s, c.obj) + '</td></tr>';
+        });
+      }
+    });
+    h += '<tr class="sum"><td class="l">합계</td>' + cells(tot) + '<td>100%</td><td></td></tr>';
+    $('camp-table').innerHTML = h + '</tbody></table>';
+    document.querySelectorAll('#camp-table tr.camp').forEach(tr => { tr.onclick = () => { const k = camps[+tr.dataset.c].key; S.open[k] = !S.open[k]; renderCamps(P); }; });
+    return camps;
+  }
+
+  function renderAds(P) {
+    const list = rowsIn(P.from, P.to), tot = agg(list);
+    const g = groupBy(list, r => r.ad);
+    const ads = Object.keys(g).map(k => Object.assign(agg(g[k]), { key: k, camp: g[k][0].camp, obj: g[k][0].obj, video: /video|영상/i.test(k) || g[k].some(r => r.plays > 0) }));
+    let rows;
+    if (S.ad === 'ctr') rows = ads.filter(a => a.spend >= tot.spend * 0.01 && a.ctr != null).sort((a, b) => b.ctr - a.ctr);
+    else if (S.ad === 'conv') rows = ads.filter(a => a.cart || a.buy).sort((a, b) => b.buyVal - a.buyVal || b.cart - a.cart);
+    else rows = ads.filter(a => a.spend > 0).sort((a, b) => b.spend - a.spend);
+    const shown = S.adAll ? rows : rows.slice(0, 20);
+    let h = '<table><thead><tr><th>#</th><th class="l">소재</th><th>형식</th>' + HEAD + '<th>15초 시청률</th></tr></thead><tbody>';
+    shown.forEach((a, i) => {
+      h += '<tr><td style="text-align:center;color:#6B7280">' + (i + 1) + '</td><td class="l" title="' + esc(a.key) + '">' + esc(a.key) + '<span class="sub2">' + esc(a.camp) + '</span></td><td>' + (a.video ? '영상' : '이미지') + '</td>' + cells(a) + '<td>' + (a.thruRate == null ? '-' : fmt(a.thruRate, 1) + '%') + '</td></tr>';
+    });
+    $('ad-table').innerHTML = (rows.length ? h + '</tbody></table>' : '<div class="loading">해당 소재가 없습니다</div>')
+      + (rows.length > 20 ? '<button class="btn ghost more" id="ad-more">' + (S.adAll ? '접기' : '전체 ' + rows.length + '개 보기') + '</button>' : '');
+    if ($('ad-more')) $('ad-more').onclick = () => { S.adAll = !S.adAll; renderAds(P); };
+    return { ads, tot };
+  }
+
+  function renderPlaces(P) {
+    const list = rowsIn(P.from, P.to), tot = agg(list);
+    const g = groupBy(list, r => r.plat + '|' + r.place);
+    const rows = Object.keys(g).map(k => Object.assign(agg(g[k]), { plat: k.split('|')[0], place: k.split('|')[1] })).sort((a, b) => b.spend - a.spend);
+    let h = '<table style="min-width:560px"><thead><tr><th class="l">지면</th><th>지출</th><th>비중</th><th>CPM</th><th>CTR</th><th>CPC</th><th>장바구니</th><th>구매</th></tr></thead><tbody>';
+    rows.slice(0, 12).forEach(a => { h += '<tr><td class="l">' + esc(a.place || '-') + '<span class="sub2">' + esc(a.plat) + '</span></td><td>' + won(a.spend) + '</td><td>' + fmt(pct(a.spend, tot.spend) || 0, 1) + '%</td><td>' + (a.cpm == null ? '-' : won(a.cpm)) + '</td><td>' + (a.ctr == null ? '-' : fmt(a.ctr, 2) + '%') + '</td><td>' + (a.cpc == null ? '-' : won(a.cpc)) + '</td><td>' + fmt(a.cart) + '</td><td>' + fmt(a.buy) + '</td></tr>'; });
+    $('place-table').innerHTML = rows.length ? h + '</tbody></table>' + (rows.length > 12 ? '<div class="note" style="margin-top:6px">지출 상위 12개 지면</div>' : '') : '<div class="loading">데이터 없음</div>';
+    return { rows, tot };
+  }
+  function renderDevices(P) {
+    const list = rowsIn(P.from, P.to), tot = agg(list);
+    const label = { mobile_app: '모바일 앱', mobile_web: '모바일 웹', desktop: 'PC' };
+    const g = groupBy(list, r => r.dev || '-');
+    const rows = Object.keys(g).map(k => Object.assign(agg(g[k]), { key: k })).sort((a, b) => b.spend - a.spend);
+    let h = '<table style="min-width:480px"><thead><tr><th class="l">기기</th><th>지출</th><th>비중</th><th>CTR</th><th>CPC</th><th>장바구니</th><th>구매</th></tr></thead><tbody>';
+    rows.forEach(a => { h += '<tr><td class="l">' + esc(label[a.key] || a.key) + '</td><td>' + won(a.spend) + '</td><td>' + fmt(pct(a.spend, tot.spend) || 0, 1) + '%</td><td>' + (a.ctr == null ? '-' : fmt(a.ctr, 2) + '%') + '</td><td>' + (a.cpc == null ? '-' : won(a.cpc)) + '</td><td>' + fmt(a.cart) + '</td><td>' + fmt(a.buy) + '</td></tr>'; });
+    $('dev-table').innerHTML = rows.length ? h + '</tbody></table>' : '<div class="loading">데이터 없음</div>';
+  }
+
+  function renderInsights(P, A, B, L, C, AD, PL) {
+    const li = [];
+    const say = (tag, cls, html) => li.push('<li><span class="tag ' + cls + '">' + tag + '</span><span>' + html + '</span></li>');
+    if (A.spend) {
+      let s = P.n + '일간 지출 <b>' + won(A.spend) + '</b>, 링크 클릭 ' + fmt(A.link) + '회(CPC ' + (A.cpc == null ? '-' : won(A.cpc)) + ', CTR ' + (A.ctr == null ? '-' : fmt(A.ctr, 2) + '%') + '), 구매 ' + fmt(A.buy) + '건 · 구매 ROAS ' + (A.roas == null ? '-' : fmt(A.roas) + '%') + '.';
+      if (B && B.spend) s += ' 전월 같은 기간 대비 지출 ' + (A.spend >= B.spend ? '+' : '') + fmt((A.spend - B.spend) / B.spend * 100, 1) + '%, CPC ' + (B.cpc && A.cpc ? (A.cpc >= B.cpc ? '+' : '') + fmt((A.cpc - B.cpc) / B.cpc * 100, 1) + '%' : '-') + '.';
+      say('요약', 'info', s);
+    }
+    const store = L.filter(r => /스토어/.test(r.land)), storeSpend = store.reduce((s, r) => s + r.spend, 0), storeBuy = store.reduce((s, r) => s + r.buy, 0);
+    if (storeSpend && A.spend && pct(storeSpend, A.spend) >= 30)
+      say('추적', 'warn', '스토어 랜딩 캠페인이 지출의 <b>' + fmt(pct(storeSpend, A.spend), 0) + '%</b>인데 메타가 잡은 구매는 ' + fmt(storeBuy) + '건입니다. 스마트스토어 구매는 메타 픽셀로 추적되지 않아 구매 ROAS가 실제보다 낮게 나옵니다. 이 캠페인들은 <b>링크 CPC·CTR</b>로 운영 효율을 보고, 매출 기여는 Overview의 실매출 상관으로 판단하세요.');
+    const tr = agg(rowsIn(P.from, P.to).filter(r => r.obj === '트래픽')), cv = agg(rowsIn(P.from, P.to).filter(r => r.obj === '구매전환'));
+    if (tr.spend && cv.spend && tr.cpc && cv.cpc)
+      say('목적', 'info', '트래픽 캠페인 CPC <b>' + won(tr.cpc) + '</b> vs 구매전환 캠페인 CPC <b>' + won(cv.cpc) + '</b>. 트래픽 목적은 클릭 단가가 싸지만 구매 의도가 낮은 유입이 섞이기 쉬워, 스토어 유입 대비 매출이 같이 오르는지 함께 보세요.');
+    if (L.length > 1) {
+      const re = L.filter(r => r.aud === '리타겟'), pr = L.filter(r => r.aud === '잠재');
+      const ra = agg([].concat(...re.map(x => rowsIn(P.from, P.to, { ignoreLand: true }).filter(r => r.aud === '리타겟' && r.land === x.land))));
+      const pa = agg([].concat(...pr.map(x => rowsIn(P.from, P.to, { ignoreLand: true }).filter(r => r.aud === '잠재' && r.land === x.land))));
+      if (ra.spend && pa.spend)
+        say('타겟', 'info', '리타겟 지출 비중 <b>' + fmt(pct(ra.spend, ra.spend + pa.spend), 0) + '%</b> · 장바구니당 비용 리타겟 ' + (ra.cpcart == null ? '-' : won(ra.cpcart)) + ' / 잠재 ' + (pa.cpcart == null ? '-' : won(pa.cpcart)) + '.');
+    }
+    if (AD && AD.ads.length) {
+      const big = AD.ads.filter(a => a.spend >= AD.tot.spend * 0.03 && a.ctr != null);
+      const best = big.slice().sort((a, b) => b.ctr - a.ctr)[0], worst = big.slice().sort((a, b) => a.ctr - b.ctr)[0];
+      if (best && worst && best !== worst)
+        say('소재', 'info', '지출 3% 이상 소재 중 CTR 1위 <b>' + esc(best.key) + '</b>(' + fmt(best.ctr, 2) + '%, CPC ' + won(best.cpc || 0) + '), 최하위 <b>' + esc(worst.key) + '</b>(' + fmt(worst.ctr, 2) + '%, 지출 ' + short(worst.spend) + '원). 하위 소재 교체 후보입니다.');
+    }
+    if (PL && PL.rows.length > 1) {
+      const big = PL.rows.filter(r => r.spend >= PL.tot.spend * 0.05 && r.cpc != null).sort((a, b) => a.cpc - b.cpc);
+      if (big.length >= 2) say('지면', 'info', '지출 5% 이상 지면 중 CPC가 가장 낮은 곳은 <b>' + esc(big[0].place) + '</b>(' + won(big[0].cpc) + '), 가장 높은 곳은 <b>' + esc(big[big.length - 1].place) + '</b>(' + won(big[big.length - 1].cpc) + ').');
+    }
+    if (!li.length) say('안내', 'warn', '메타 보고서를 올리면 요약이 채워집니다.');
+    $('insights').innerHTML = li.join('');
+  }
+
+  // ---------- 상품군 연결 ----------
+  const MAP_OPTS = ['코스메틱', '메디컬', '의약외품', '공통(몰 전체)'];
+  function guessCat(c) {
+    const s = String(c);
+    if (/패치/.test(s)) return '의약외품';
+    if (/클렌저|b5|필링|비누|화이트닝|코스메틱|화장품/i.test(s)) return '코스메틱';
+    if (/의료|번스프레이|드레싱|화상|메디컬/.test(s)) return '메디컬';
+    if (/상시|통합|프로모션|블랙프라이데이|가정의달|베스트리뷰|기획전|추석|설날|연말/.test(s)) return '공통(몰 전체)';
+    return '';
+  }
+  function renderMapList() {
+    const g = {};
+    ROWS.forEach(r => { const x = g[r.camp] || (g[r.camp] = { camp: r.camp, obj: r.obj, spend: 0 }); if (!S.month || r.d.slice(0, 7) === S.month) x.spend += r.spend; });
+    const list = Object.values(g).sort((a, b) => b.spend - a.spend);
+    const opts = p => '<option value="">(미지정)</option>' + MAP_OPTS.concat(p && MAP_OPTS.indexOf(p) < 0 ? [p] : []).map(n => '<option' + (n === p ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    $('map-list').innerHTML = !list.length ? '<div class="loading">보고서를 올리면 캠페인이 나옵니다</div>'
+      : '<table><thead><tr><th class="l">캠페인</th><th>이번 달 지출</th><th class="l" style="width:40%">상품군</th></tr></thead><tbody>'
+        + list.map((x, i) => '<tr><td class="l" title="' + esc(x.camp) + '"><span class="dot" style="background:' + OBJ_COLOR[x.obj] + '"></span>' + esc(x.camp) + '</td><td>' + won(x.spend) + '</td><td class="l"><select data-i="' + i + '">' + opts(MAP[x.camp] || '') + '</select></td></tr>').join('')
+        + '</tbody></table>';
+    $('map-list').dataset.list = JSON.stringify(list.map(x => x.camp));
+  }
+  function guessAll() {
+    const list = JSON.parse($('map-list').dataset.list || '[]'); let n = 0;
+    document.querySelectorAll('#map-list select').forEach(sel => {
+      const c = list[+sel.dataset.i]; if (c == null || sel.value) return;
+      const v = guessCat(c); if (v) { sel.value = v; sel.style.background = '#FEF9C3'; n++; }
+    });
+    $('m-msg').className = 'msg';
+    $('m-msg').textContent = n + '개 캠페인을 추천으로 채웠습니다(노란색). 확인 후 [연결 저장]을 눌러야 반영됩니다.';
+  }
+  async function saveMap() {
+    const msg = $('m-msg'); msg.className = 'msg';
+    const code = $('m-code').value.trim() || $('u-code').value.trim();
+    if (!code) { msg.className = 'msg err'; msg.textContent = '업로드 코드를 입력해 주세요.'; return; }
+    const list = JSON.parse($('map-list').dataset.list || '[]'), rows = [];
+    document.querySelectorAll('#map-list select').forEach(sel => { const c = list[+sel.dataset.i]; if (c != null && (MAP[c] || '') !== sel.value) rows.push({ campaign: c, product: sel.value }); });
+    if (!rows.length) { msg.textContent = '바뀐 연결이 없습니다.'; return; }
+    $('m-btn').disabled = true;
+    const { error } = await db.rpc('set_meta_map', { p_pass: code, p_rows: rows });
+    $('m-btn').disabled = false;
+    if (error) { msg.className = 'msg err'; msg.textContent = /코드/.test(error.message) ? '업로드 코드가 맞지 않습니다.' : '실패: ' + error.message; return; }
+    msg.className = 'msg ok'; msg.textContent = rows.length + '개 캠페인 상품군 연결을 저장하고 Overview에 반영했습니다.';
+    await reload();
+  }
+
+  // ---------- 업로드 ----------
+  const norm = h => String(h == null ? '' : h).replace(/\s/g, '').toLowerCase();
+  const toNum = v => typeof v === 'number' ? v : (parseFloat(String(v == null ? '' : v).replace(/[,원%\s]/g, '')) || 0);
+  function toDate(v) {
+    if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v) ? null : ymd(v.getTime() + 12 * 3600e3);
+    if (typeof v === 'number') { const p = XLSX.SSF.parse_date_code(v); return p ? ymd(Date.UTC(p.y, p.m - 1, p.d)) : null; }
+    const m = String(v || '').trim().match(/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})/);
+    return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : null;
+  }
+  const COLS = {
+    date: ['일', '날짜', 'day'], start: ['보고시작', 'reportingstarts'], end: ['보고종료', 'reportingends'],
+    objective: ['목표', 'objective'], campaign: ['캠페인이름', 'campaignname'], adset: ['광고세트이름', 'adsetname'], ad: ['광고이름', 'adname'],
+    platform: ['플랫폼', 'platform'], placement: ['노출위치', 'placement'], device: ['기기플랫폼', 'deviceplatform'],
+    impressions: ['노출', 'impressions'], clicks_all: ['클릭(전체)', 'clicks(all)'], link_clicks: ['링크클릭', 'linkclicks'],
+    spend: ['지출금액(krw)', '지출금액', 'amountspent(krw)'], video_plays: ['동영상재생', 'videoplays'], thruplay15: ['15초thruplay', 'thruplay', 'thruplays'],
+    purchases: ['구매', '웹사이트구매', 'purchases'], purchase_value: ['구매전환값', '웹사이트구매전환값', 'purchasesconversionvalue'],
+    carts: ['장바구니에담기', 'addstocart'], cart_value: ['장바구니에담기전환값', 'addstocartconversionvalue'], content_views: ['콘텐츠조회', 'contentviews']
+  };
+  const NUMS = ['impressions', 'clicks_all', 'link_clicks', 'spend', 'video_plays', 'thruplay15', 'purchases', 'purchase_value', 'carts', 'cart_value', 'content_views'];
+  function parseReport(wb) {
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+    const hi = aoa.findIndex(r => r && r.some(h => COLS.campaign.indexOf(norm(h)) >= 0) && r.some(h => COLS.spend.indexOf(norm(h)) >= 0));
+    if (hi < 0) throw new Error('메타 보고서 형식을 찾지 못했습니다 (캠페인 이름·지출 금액 열 필요)');
+    const head = aoa[hi].map(norm), col = {};
+    Object.keys(COLS).forEach(k => { col[k] = -1; for (const a of COLS[k]) { const i = head.indexOf(a); if (i >= 0) { col[k] = i; break; } } });
+    if (col.date < 0 && col.start < 0) throw new Error('"일" 열이 없습니다. 광고관리자에서 분석 기준을 "일"로 내려받아 주세요.');
+    const out = {}; let range = 0;
+    for (let i = hi + 1; i < aoa.length; i++) {
+      const r = aoa[i]; if (!r) continue;
+      let d;
+      if (col.date >= 0) d = toDate(r[col.date]);
+      else { d = toDate(r[col.start]); const e = col.end >= 0 ? toDate(r[col.end]) : d; if (d && e && d !== e) { range++; continue; } }
+      if (!d) continue;
+      const s = k => col[k] >= 0 && r[col[k]] != null ? String(r[col[k]]).trim() : '';
+      const camp = s('campaign'); if (!camp) continue;
+      const row = { date: d, objective: s('objective'), campaign: camp, adset: s('adset'), ad: s('ad'), platform: s('platform'), placement: s('placement'), device: s('device') };
+      const vals = {}; let any = false;
+      NUMS.forEach(k => { vals[k] = col[k] >= 0 ? toNum(r[col[k]]) : 0; if (vals[k]) any = true; });
+      if (!any) continue;
+      const key = [d, camp, row.adset, row.ad, row.platform, row.placement, row.device].join('|');
+      const x = out[key] || (out[key] = Object.assign(row, NUMS.reduce((o, k) => (o[k] = 0, o), {})));
+      NUMS.forEach(k => { x[k] += vals[k]; });
+    }
+    if (!Object.keys(out).length && range) throw new Error('기간이 합쳐진 보고서입니다. 분석 기준을 "일"로 내려받아 주세요.');
+    return out;
+  }
+  async function readBook(f) {
+    const buf = await f.arrayBuffer();
+    if (/\.csv$/i.test(f.name)) {
+      let text = new TextDecoder('utf-8').decode(buf);
+      if (text.indexOf(BAD) >= 0) { try { text = new TextDecoder('euc-kr').decode(buf); } catch (e) {} }
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      return XLSX.read(text, { type: 'string', raw: true });
+    }
+    return XLSX.read(buf, { type: 'array', cellDates: true });
+  }
+  async function upload() {
+    const msg = $('u-msg'); msg.className = 'msg';
+    const files = [...$('u-file').files], code = $('u-code').value.trim();
+    if (!files.length) { msg.className = 'msg err'; msg.textContent = '파일을 선택해 주세요.'; return; }
+    if (!code) { msg.className = 'msg err'; msg.textContent = '업로드 코드를 입력해 주세요.'; return; }
+    $('u-btn').disabled = true;
+    const merged = {}, lines = [];
+    try {
+      for (const f of files) {
+        try {
+          msg.textContent = f.name + ' 읽는 중…';
+          const rows = parseReport(await readBook(f)), list = Object.values(rows);
+          if (!list.length) throw new Error('올릴 행이 없습니다');
+          Object.keys(rows).forEach(k => { merged[k] = rows[k]; });
+          const ds = list.map(r => r.date).sort();
+          lines.push('✓ ' + f.name + ' · ' + ds[0] + ' ~ ' + ds[ds.length - 1] + ' · ' + fmt(list.length) + '행 · 지출 ' + won(list.reduce((s, r) => s + r.spend, 0)));
+        } catch (e) { lines.push('✗ ' + f.name + ' · ' + (e.message || e)); }
+      }
+      const rows = Object.values(merged);
+      if (!rows.length) throw new Error('올릴 수 있는 행이 없습니다.\n' + lines.join('\n'));
+      const ds = rows.map(r => r.date).sort();
+      msg.textContent = '기존 같은 기간 데이터 정리 중…';
+      const cl = await db.rpc('clear_meta', { p_pass: code, p_from: ds[0], p_to: ds[ds.length - 1], p_campaigns: [...new Set(rows.map(r => r.campaign))] });
+      if (cl.error) throw new Error(/코드/.test(cl.error.message) ? '업로드 코드가 맞지 않습니다.' : cl.error.message);
+      for (let i = 0; i < rows.length; i += 1000) {
+        msg.textContent = '올리는 중… ' + fmt(i) + ' / ' + fmt(rows.length) + '행';
+        const { error } = await db.rpc('import_meta', { p_pass: code, p_rows: rows.slice(i, i + 1000) });
+        if (error) throw new Error(error.message);
+      }
+      msg.textContent = 'Overview·마케팅 반영 중…';
+      const sy = await db.rpc('sync_meta', { p_pass: code, p_from: ds[0], p_to: ds[ds.length - 1] });
+      if (sy.error) throw new Error(sy.error.message);
+      msg.className = 'msg ok';
+      msg.textContent = '완료: ' + fmt(rows.length) + '행 (' + ds[0] + ' ~ ' + ds[ds.length - 1] + ')\n' + lines.join('\n');
+      $('u-file').value = '';
+      S.month = ds[ds.length - 1].slice(0, 7);
+      await loadMonth(S.month);
+    } catch (e) {
+      msg.className = 'msg err'; msg.textContent = '실패: ' + (e.message || e);
+    } finally { $('u-btn').disabled = false; }
+  }
+
+  // ---------- 시작 ----------
+  $('month').onchange = () => { S.month = $('month').value; S.open = {}; S.adAll = false; loadMonth(S.month); };
+  document.querySelectorAll('#seg-ad button').forEach(b => { b.onclick = () => { S.ad = b.dataset.v; S.adAll = false; render(); }; });
+  $('target').onchange = () => { S.target = Math.max(0, +$('target').value || 0); store.set('meta_target_roas', String(S.target)); render(); };
+  $('u-btn').onclick = upload;
+  $('m-btn').onclick = saveMap;
+  $('m-guess').onclick = guessAll;
+  $('lock-btn').onclick = () => { const c = $('lock-code').value.trim(); if (c) unlock(c); };
+  $('lock-code').onkeydown = e => { if (e.key === 'Enter') $('lock-btn').click(); };
+  $('lock-out').onclick = () => { store.del('store_view_code'); location.reload(); };
+  const saved = store.get('store_view_code');
+  if (saved) unlock(saved);
+</script>
+</body>
+</html>
