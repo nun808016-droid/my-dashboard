@@ -42,7 +42,7 @@
   .presets button:hover { color: var(--text); border-color: #9CA3AF; }
 
   /* 카드 */
-  .cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
   .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 10px; min-width: 0; }
   .card.main { border-color: var(--main); }
   .card .label { font-size: 12px; color: var(--sub); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -128,7 +128,7 @@
   .loading { color: var(--sub); font-size: 14px; padding: 24px 0; text-align: center; }
   .hidden { display: none !important; }
 
-  @media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 1100px) { .cards { grid-template-columns: repeat(4, 1fr); } }
   @media (max-width: 760px) { .grid2, .movers { grid-template-columns: 1fr; } .controls { position: static; } }
   @media (max-width: 560px) {
     body { padding: 20px 14px 32px; }
@@ -379,6 +379,7 @@
   }
 
   const METRICS = {
+    gross:  { label: '총매출',   kind: 'bar',  val: t => t.gross,  fmt: won, short: short },
     net:    { label: '실매출',   kind: 'bar',  val: t => t.net,    fmt: won, short: short },
     orders: { label: '결제건수', kind: 'bar',  val: t => t.orders, fmt: n => fmt(n) + '건', short: n => fmt(n) },
     aov:    { label: '객단가',   kind: 'line', val: t => t.orders ? t.net / t.orders : null, fmt: won, short: short },
@@ -498,10 +499,12 @@
   // 1) 카드 6개
   function renderCards(cur, prev, fn) {
     const series = byPeriod(fn, S.from, S.to);
-    const keys = ['net', 'orders', 'aov', 'visits', 'cvr', 'ref'];
+    const keys = ['gross', 'net', 'orders', 'aov', 'visits', 'cvr', 'ref'];
     $('cards').innerHTML = keys.map(k => {
       const m = METRICS[k], v = m.val(cur), p = prev.has ? m.val(prev) : null;
       let label = m.label;
+      if (k === 'gross') label += ' (환불 전)';
+      if (k === 'net') label += ' (환불 후)';
       if (k === 'cvr' && !(S.cat === 'all' && S.scope === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
       if (k === 'visits' && !(S.cat === 'all' && S.scope === 'all' && HAS_ALL)) label += ' (상품 방문 합)';
       let d = '<div class="delta flat">' + (prev.has ? '' : '비교 데이터 없음') + '</div>';
@@ -551,12 +554,12 @@
         const top = dec.parts.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
         driver = ' 가장 큰 요인은 <b>' + top.name + '</b>(' + signed(top.v, short) + '원)입니다.';
       }
-      say('매출', c >= 0 ? 'good' : 'warn', '실매출 <b>' + won(cur.net) + '</b>, ' + cmpName() + ' 대비 <b>' + signed(c, n => fmt(n, 1)) + '%</b> (' + signed(cur.net - prev.net, short) + '원).' + driver);
+      say('매출', c >= 0 ? 'good' : 'warn', '총매출 <b>' + won(cur.gross) + '</b>(환불 전) · 실매출 <b>' + won(cur.net) + '</b>, ' + cmpName() + ' 대비 <b>' + signed(c, n => fmt(n, 1)) + '%</b> (' + signed(cur.net - prev.net, short) + '원).' + driver);
       const pa = prev.orders ? prev.net / prev.orders : 0;
       if (pa) say('객단가', 'info', '객단가 <b>' + won(aov) + '</b> (' + signed(pctChg(aov, pa), n => fmt(n, 1)) + '%), 결제건수 <b>' + fmt(cur.orders) + '건</b> (' + signed(pctChg(cur.orders, prev.orders) || 0, n => fmt(n, 1)) + '%). '
         + (Math.abs(pctChg(aov, pa)) > Math.abs(pctChg(cur.orders, prev.orders) || 0) ? '건수보다 <b>객단가</b> 변화가 매출에 더 크게 작용했습니다.' : '객단가보다 <b>건수</b> 변화가 매출에 더 크게 작용했습니다.'));
     } else {
-      say('매출', 'info', '실매출 <b>' + won(cur.net) + '</b>, 결제 <b>' + fmt(cur.orders) + '건</b>, 객단가 <b>' + won(aov) + '</b>. 비교 기간 데이터가 없어 증감은 이전 달 파일을 올리면 표시됩니다.');
+      say('매출', 'info', '총매출 <b>' + won(cur.gross) + '</b>(환불 전) · 실매출 <b>' + won(cur.net) + '</b>, 결제 <b>' + fmt(cur.orders) + '건</b>, 객단가 <b>' + won(aov) + '</b>. 비교 기간 데이터가 없어 증감은 이전 달 파일을 올리면 표시됩니다.');
     }
 
     const withPrev = groups.filter(g => g.prev || g.net);
@@ -663,7 +666,7 @@
 
   // 5) 추이 (지표 선택)
   function buildMetricSeg() {
-    $('seg-metric').innerHTML = ['net', 'orders', 'aov', 'visits', 'cvr', 'ref'].map(k => '<button data-v="' + k + '">' + METRICS[k].label + '</button>').join('');
+    $('seg-metric').innerHTML = ['gross', 'net', 'orders', 'aov', 'visits', 'cvr', 'ref'].map(k => '<button data-v="' + k + '">' + METRICS[k].label + '</button>').join('');
     bindSeg('seg-metric', 'metric');
   }
   function renderTrend() {
@@ -792,7 +795,7 @@
     const maxShare = rows.length ? rows[0].net / total : 1;
     const anyPrev = rows.some(g => g.prev);
     let html = '<table><thead><tr><th>#</th><th>' + (S.view === 'product' ? '상품명' : S.view === 'brand' ? '브랜드' : '상품') + '</th>'
-      + '<th>실매출</th><th>비중</th><th>증감액</th><th>증감률</th><th>결제건수</th><th>객단가</th><th>객단가 증감</th><th>환불률</th><th>추이</th></tr></thead><tbody>';
+      + '<th>총매출</th><th>실매출</th><th>비중</th><th>증감액</th><th>증감률</th><th>결제건수</th><th>객단가</th><th>객단가 증감</th><th>환불률</th><th>추이</th></tr></thead><tbody>';
     rows.forEach((g, i) => {
       const share = g.net / total;
       const diff = g.net - g.prev;
@@ -803,6 +806,7 @@
       html += '<tr data-k="' + esc(g.key) + '"' + (S.sel === g.key ? ' class="sel"' : '') + '>'
         + '<td class="rk">' + (i + 1) + '</td>'
         + '<td title="' + esc(labelOf(g.key)) + '">' + esc(labelOf(g.key)) + (S.view !== 'product' && n ? '<span class="sub-name">상품명 ' + n + '개' + (S.view === 'main' && MAINS.indexOf(g.key) >= 0 ? ' · 메인' : '') + '</span>' : '') + '</td>'
+        + '<td>' + won(g.gross) + '</td>'
         + '<td><b>' + won(g.net) + '</b></td>'
         + '<td><span class="share"><i style="width:' + Math.max(2, share / maxShare * 50) + 'px"></i>' + fmt(share * 100, 1) + '%</span></td>'
         + '<td class="chg ' + (anyPrev ? cls(diff) : 'flat') + '">' + (anyPrev ? signed(diff, short) : '-') + '</td>'
