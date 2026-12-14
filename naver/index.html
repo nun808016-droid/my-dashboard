@@ -200,8 +200,22 @@
     </section>
 
     <details class="setup" id="setup">
-      <summary>설정 · 보고서 올리기 / 브랜드검색 비용 / 상품 연결</summary>
+      <summary>설정 · API 자동 수집 / 보고서 올리기 / 브랜드검색 비용 / 상품 연결</summary>
       <div class="setup-body">
+        <div class="full">
+          <h3>검색광고 API 자동 수집</h3>
+          <div class="form">
+            <div class="note">매일 오전 9시 10분에 최근 3일치 검색광고(파워링크·쇼핑검색·브랜드검색) 성과를 API로 가져와 덮어씁니다. 전환은 며칠 뒤까지 늘어나기 때문입니다. GFA·ADVoost는 공개 API가 없어 아래 파일 업로드를 계속 씁니다.</div>
+            <div id="sync-log" class="msg"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+              <label>시작일<input type="date" id="s-from"></label>
+              <label>종료일<input type="date" id="s-to"></label>
+              <label>업로드 코드<input type="password" id="s-code" autocomplete="off"></label>
+              <button class="btn sm" id="s-btn">지금 수집</button>
+            </div>
+            <div class="msg" id="s-msg"></div>
+          </div>
+        </div>
         <div>
           <h3>네이버 보고서 올리기 (CSV·엑셀, 여러 개 가능)</h3>
           <div class="form">
@@ -322,6 +336,7 @@
     if (first || !S.month || MONTHS.indexOf(S.month) < 0) S.month = MONTHS[0] || null;
     if (S.month) $('month').value = S.month;
     $('updated').textContent = MONTHS.length ? '데이터 ' + MONTHS[MONTHS.length - 1] + ' ~ ' + (d.max || '-') + ' · 원본 업로드 기준' : '아직 업로드된 네이버 보고서가 없습니다';
+    renderSync(d.sync || []);
     if (!$('f-month').value && S.month) $('f-month').value = S.month;
     render();
   }
@@ -677,6 +692,28 @@
     $('m-msg').className = 'msg';
     $('m-msg').textContent = n + '개 그룹을 추천으로 채웠습니다(노란색). 확인 후 [연결 저장]을 눌러야 반영됩니다.';
   }
+  // ---------- API 자동 수집 ----------
+  function renderSync(list) {
+    const t = v => { const d = new Date(v); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    $('sync-log').innerHTML = !list.length ? '아직 API 수집 기록이 없습니다.'
+      : '최근 실행<br>' + list.map(r => (r[1] ? '✓ ' : '✗ ') + t(r[0]) + ' · ' + esc(r[2]) + ' ~ ' + esc(r[3]) + ' · ' + fmt(r[4] || 0) + '행' + (r[1] ? '' : ' · ' + esc(String(r[5] || '').split(' | ')[0]))).join('<br>');
+    const last = list[0];
+    if (last) $('updated').textContent += ' · API 마지막 수집 ' + t(last[0]) + (last[1] ? '' : ' (실패)');
+    if (!$('s-to').value) { const y = new Date(Date.now() + 9 * 3600e3 - 86400e3).toISOString().slice(0, 10); $('s-to').value = y; $('s-from').value = addDays(y, -6); }
+  }
+  async function runSync() {
+    const msg = $('s-msg'); msg.className = 'msg';
+    const code = $('s-code').value.trim() || $('u-code').value.trim(), f = $('s-from').value, t = $('s-to').value;
+    if (!code) { msg.className = 'msg err'; msg.textContent = '업로드 코드를 입력해 주세요.'; return; }
+    if (!f || !t || f > t) { msg.className = 'msg err'; msg.textContent = '기간을 확인해 주세요.'; return; }
+    $('s-btn').disabled = true;
+    const { error } = await db.rpc('run_naver_sync', { p_pass: code, p_from: f, p_to: t });
+    $('s-btn').disabled = false;
+    if (error) { msg.className = 'msg err'; msg.textContent = /코드/.test(error.message) ? '업로드 코드가 맞지 않습니다.' : '실패: ' + error.message; return; }
+    const n = Math.min(62, (tm(t) - tm(f)) / DAY + 1);
+    msg.className = 'msg ok';
+    msg.textContent = '수집을 요청했습니다 (' + n + '일치, 한 번에 최대 62일 · 7일씩 나눠 동시에 실행). 2~3분 뒤 새로고침하면 아래 기록에 결과가 보입니다. 실패한 구간만 다시 요청하면 됩니다.';
+  }
   function fillFixed() {
     const f = FIXED.find(x => x.month === $('f-month').value && x.camp === $('f-camp').value);
     $('f-amount').value = f ? f.amount : '';
@@ -847,6 +884,7 @@
   $('f-btn').onclick = saveFixed;
   $('m-btn').onclick = saveMap;
   $('m-guess').onclick = guessAll;
+  $('s-btn').onclick = runSync;
   $('lock-btn').onclick = () => { const c = $('lock-code').value.trim(); if (c) unlock(c); };
   $('lock-code').onkeydown = e => { if (e.key === 'Enter') $('lock-btn').click(); };
   $('lock-out').onclick = () => { store.del('store_view_code'); location.reload(); };
