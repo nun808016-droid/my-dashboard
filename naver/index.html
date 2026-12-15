@@ -194,6 +194,15 @@
       <div class="note" style="margin-top:8px">쇼핑검색은 보고서에 키워드가 '-'로 나와 광고그룹 단위로 봅니다. 평균순위는 노출수 가중평균.</div>
     </section>
 
+    <section class="panel" id="gfa-panel">
+      <div class="panel-head"><h2>디스플레이 · GFA · ADVoost</h2>
+        <span class="seg" id="seg-gfa"><button data-v="fmt">소재 형식별</button><button data-v="aud">타겟별</button><button data-v="grp">광고그룹</button></span>
+      </div>
+      <div class="waste" id="gfa-sum"></div>
+      <div class="table-wrap" id="gfa-table"></div>
+      <div class="note" style="margin-top:8px">광고그룹 이름 <b>형식_타겟_날짜</b>(예: 피드_리타겟_261210)에서 형식·타겟을 읽습니다. <b>구매 ROAS</b>는 구매완료만, <b>매체 ROAS</b>는 네이버 화면처럼 장바구니까지 더한 값입니다.</div>
+    </section>
+
     <section class="grid2">
       <div class="panel"><div class="panel-head"><h2>요일별 ROAS</h2><span class="note">선택 월 · 입찰 스케줄 참고</span></div><div class="wd" id="weekday"></div></div>
       <div class="panel"><div class="panel-head"><h2>기기별</h2><span class="note">캠페인·광고그룹 이름의 MO / PC 기준</span></div><div class="table-wrap" id="dev-table"></div></div>
@@ -290,7 +299,7 @@
 
   // ---------- 데이터 ----------
   let ROWS = [], FIXED = [], MAP = {}, PRODUCTS = [], MONTHS = [], LOADED = { from: null, to: null };
-  const S = { month: null, basis: 'buy', dev: 'all', type: 'all', kw: 'spend', kwAll: false, open: {}, target: +(store.get('naver_target_roas') || 300) };
+  const S = { gfa: 'fmt', month: null, basis: 'buy', dev: 'all', type: 'all', kw: 'spend', kwAll: false, open: {}, target: +(store.get('naver_target_roas') || 300) };
 
   async function fetchData(code, from, to) {
     const { data, error } = await db.rpc('get_naver_data', { p_pass: code, p_from: from, p_to: to });
@@ -363,10 +372,10 @@
       && (opt.ignoreDev || S.dev === 'all' || devOf(r) === S.dev));
   }
   function agg(list) {
-    const a = { cost: 0, imp: 0, clk: 0, conv: 0, rev: 0, buy: 0, buyRev: 0, all: 0, allRev: 0, cartRev: 0, rank: 0, rankImp: 0 };
+    const a = { cost: 0, imp: 0, clk: 0, conv: 0, rev: 0, buy: 0, buyRev: 0, all: 0, allRev: 0, cart: 0, cartRev: 0, rank: 0, rankImp: 0 };
     list.forEach(r => {
       a.cost += r.cost; a.imp += r.imp; a.clk += r.clk;
-      a.buy += r.buy; a.buyRev += r.buyRev; a.all += r.all; a.allRev += r.allRev; a.cartRev += r.cartRev;
+      a.buy += r.buy; a.buyRev += r.buyRev; a.all += r.all; a.allRev += r.allRev; a.cart += r.cart || 0; a.cartRev += r.cartRev;
       if (r.rank) { a.rank += r.rank; a.rankImp += r.imp; }
     });
     a.conv = S.basis === 'buy' ? a.buy : a.all;
@@ -398,11 +407,12 @@
     document.querySelectorAll('#seg-basis button').forEach(b => b.classList.toggle('on', b.dataset.v === S.basis));
     document.querySelectorAll('#seg-dev button').forEach(b => b.classList.toggle('on', b.dataset.v === S.dev));
     document.querySelectorAll('#seg-kw button').forEach(b => b.classList.toggle('on', b.dataset.v === S.kw));
+    document.querySelectorAll('#seg-gfa button').forEach(b => b.classList.toggle('on', b.dataset.v === S.gfa));
     $('target').value = S.target;
     if (!S.month) {
       $('need').innerHTML = '아직 데이터가 없습니다. 아래 <b>설정</b>을 열고 네이버 보고서를 올려 주세요.';
       $('need').classList.remove('hidden'); $('setup').open = true;
-      ['insights', 'cards', 'type-table', 'daily', 'camp-table', 'kw-table', 'kw-sum', 'weekday', 'dev-table'].forEach(id => { $(id).innerHTML = ''; });
+      ['insights', 'cards', 'type-table', 'daily', 'camp-table', 'kw-table', 'kw-sum', 'weekday', 'dev-table', 'gfa-table', 'gfa-sum'].forEach(id => { $(id).innerHTML = ''; });
       renderSetupLists(); return;
     }
     const P = period();
@@ -427,7 +437,8 @@
     const K = renderKeywords(P);
     const W = renderWeekday(P);
     const D = renderDevices(P);
-    renderInsights(P, A, B, T, C, K, W, D);
+    const G = renderGfa(P);
+    renderInsights(P, A, B, T, C, K, W, D, G);
     renderSetupLists();
   }
 
@@ -600,7 +611,55 @@
     return rows;
   }
 
-  function renderInsights(P, A, B, T, C, K, W, D) {
+
+  // ---------- 디스플레이(GFA·ADVoost) ----------
+  const FMTS = ['피드', '카탈로그', '배너', '네이티브', '이미지', '동영상', '영상', '슬라이드', '컬렉션', '스마트채널', '쇼핑', '카루셀'];
+  function gfaParts(r) {
+    const tok = String(r.grp || '').split('_').map(x => x.trim()).filter(Boolean);
+    let fmtName = r.type === 'ADVoost' ? 'ADVoost' : '';
+    if (!fmtName) fmtName = tok.length && FMTS.some(f => tok[0].indexOf(f) >= 0) ? tok[0] : (/카탈로그/.test(r.camp) ? '카탈로그' : (tok[0] || '기타'));
+    const rest = tok.slice(1).filter(x => !/^\d{4,8}$/.test(x));
+    const aud = rest[0] || (r.type === 'ADVoost' ? '자동' : '(구분 없음)');
+    const cls = /리타겟|리마케팅|재방문|재구매|^rt$|retarget/i.test(aud) ? '리타겟팅'
+      : /^all$|전체|자동|advantage/i.test(aud) ? '자동·전체'
+      : /데모|관심|구매의도|유사|맞춤|신규|타겟/i.test(aud) ? '신규 확보' : '기타';
+    return { fmt: fmtName, aud, cls };
+  }
+  function renderGfa(P) {
+    const show = S.type === 'all' || S.type === 'GFA' || S.type === 'ADVoost';
+    $('gfa-panel').classList.toggle('hidden', !show);
+    if (!show) return null;
+    const list = rowsIn(P.from, P.to, { ignoreDev: true }).filter(r => r.src === 'GFA');
+    if (!list.length) { $('gfa-sum').innerHTML = ''; $('gfa-table').innerHTML = '<div class="loading">이 달 GFA 데이터가 없습니다. 설정에서 GFA 광고그룹 보고서(일별)를 올려 주세요.</div>'; return null; }
+    const tot = agg(list);
+    const r2 = (a, b) => b ? a / b * 100 : null;
+    $('gfa-sum').innerHTML =
+        '<div><span>광고비</span><b>' + won(tot.cost) + '</b></div>'
+      + '<div><span>CPM · CTR</span><b>' + won(tot.imp ? tot.cost / tot.imp * 1000 : 0) + ' · ' + fmt(tot.ctr || 0, 2) + '%</b></div>'
+      + '<div><span>장바구니 → 구매</span><b>' + fmt(tot.cart) + '건 → ' + fmt(tot.buy) + '건</b></div>'
+      + '<div><span>구매 ROAS / 매체 ROAS</span><b>' + fmt(r2(tot.buyRev, tot.cost) || 0) + '% / ' + fmt(r2(tot.allRev, tot.cost) || 0) + '%</b></div>';
+    const key = S.gfa === 'aud' ? (r => { const p = gfaParts(r); return p.cls + '|' + p.aud; }) : S.gfa === 'grp' ? (r => r.camp + '|' + r.grp) : (r => gfaParts(r).fmt);
+    const g = groupBy(list, key);
+    const rows = Object.keys(g).map(k => Object.assign(agg(g[k]), { key: k, type: g[k][0].type })).sort((a, b) => b.cost - a.cost);
+    const head = '<th>광고비</th><th>비중</th><th>노출</th><th>CPM</th><th>클릭</th><th>CTR</th><th>CPC</th><th>장바구니</th><th>구매</th><th>구매매출</th><th>구매 ROAS</th><th>매체 ROAS</th><th>판단</th>';
+    const pill = a => { const br = r2(a.buyRev, a.cost); return !a.buy && !a.cart ? '<span class="pill none">전환 없음</span>' : !a.buy ? '<span class="pill warn">담기만</span>' : br >= S.target ? '<span class="pill good">목표 달성</span>' : br < S.target / 2 ? '<span class="pill bad">목표 미달</span>' : ''; };
+    const lab = k => {
+      if (S.gfa === 'aud') { const p = k.split('|'); return esc(p.slice(1).join('|')) + '<span class="sub2">' + esc(p[0]) + '</span>'; }
+      if (S.gfa === 'grp') { const p = k.split('|'); return esc(p.slice(1).join('|') || '(광고그룹 없음)') + '<span class="sub2">' + esc(p[0]) + '</span>'; }
+      return esc(k);
+    };
+    const row = (a, name, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="l">' + name + '</td><td>' + won(a.cost) + '</td><td>' + fmt(r2(a.cost, tot.cost) || 0, 1) + '%</td><td>' + fmt(a.imp) + '</td><td>' + (a.imp ? won(a.cost / a.imp * 1000) : '-') + '</td><td>' + fmt(a.clk) + '</td><td>' + (a.ctr == null ? '-' : fmt(a.ctr, 2) + '%') + '</td><td>' + (a.cpc == null ? '-' : won(a.cpc)) + '</td><td>' + fmt(a.cart) + '</td><td>' + fmt(a.buy) + '</td><td>' + won(a.buyRev) + '</td><td><b>' + (a.cost ? fmt(r2(a.buyRev, a.cost)) + '%' : '-') + '</b></td><td>' + (a.cost ? fmt(r2(a.allRev, a.cost)) + '%' : '-') + '</td><td>' + (cls ? '' : pill(a)) + '</td></tr>';
+    let h = '<table><thead><tr><th class="l">' + (S.gfa === 'aud' ? '타겟' : S.gfa === 'grp' ? '광고그룹' : '소재 형식') + '</th>' + head + '</tr></thead><tbody>';
+    rows.forEach(a => { h += row(a, lab(a.key)); });
+    h += row(tot, '합계', 'sum');
+    $('gfa-table').innerHTML = h + '</tbody></table>';
+    document.querySelectorAll('#seg-gfa button').forEach(b => { b.onclick = () => { S.gfa = b.dataset.v; renderGfa(P); document.querySelectorAll('#seg-gfa button').forEach(x => x.classList.toggle('on', x.dataset.v === S.gfa)); }; });
+    const byCls = groupBy(list, r => gfaParts(r).cls);
+    const cls = Object.keys(byCls).map(k => Object.assign(agg(byCls[k]), { key: k, br: r2(agg(byCls[k]).buyRev, agg(byCls[k]).cost) }));
+    return { tot, cls };
+  }
+
+  function renderInsights(P, A, B, T, C, K, W, D, G) {
     const li = [];
     const say = (tag, cls, html) => li.push('<li><span class="tag ' + cls + '">' + tag + '</span><span>' + html + '</span></li>');
     const bl = S.basis === 'buy' ? '구매완료' : '총 전환';
@@ -627,10 +686,16 @@
       if (best && worst && best !== worst)
         say('광고그룹', 'info', '광고비 5% 이상 그룹 중 효율 1위 <b>' + esc(best.key) + '</b>(' + esc(best.type) + ', ROAS ' + fmt(best.roas) + '%), 최하위 <b>' + esc(worst.key) + '</b>(' + esc(worst.type) + ', ROAS ' + fmt(worst.roas) + '%, 광고비 ' + short(worst.cost) + '원). 예산 이동 후보입니다.');
     }
-    const gfa = agg(rowsIn(P.from, P.to, { ignoreType: true }).filter(r => r.src === 'GFA'));
+    const gfa = agg(rowsIn(P.from, P.to, { ignoreType: true, ignoreDev: true }).filter(r => r.src === 'GFA'));
     if (gfa.cost && gfa.allRev) {
       const cartShare = pct(gfa.cartRev, gfa.allRev);
-      say('GFA', cartShare >= 50 ? 'warn' : 'info', 'GFA 총 전환매출 중 <b>장바구니 담기가 ' + fmt(cartShare, 0) + '%</b>입니다. 총 전환 기준 ROAS ' + fmt(gfa.allRev / gfa.cost * 100) + '% → 구매완료 기준 <b>' + fmt(gfa.buyRev / gfa.cost * 100) + '%</b>. 매체 화면의 ROAS는 장바구니까지 포함돼 실제보다 높게 보입니다.');
+      say('GFA', cartShare >= 50 ? 'warn' : 'info', 'GFA 총 전환매출 중 <b>장바구니 담기가 ' + fmt(cartShare, 0) + '%</b>입니다(장바구니 ' + fmt(gfa.cart) + '건 → 구매 ' + fmt(gfa.buy) + '건). 매체 ROAS ' + fmt(gfa.allRev / gfa.cost * 100) + '% → 구매완료 기준 <b>' + fmt(gfa.buyRev / gfa.cost * 100) + '%</b>. 네이버 화면 ROAS는 장바구니까지 포함돼 실제보다 높게 보입니다.');
+    }
+    if (G && G.cls) {
+      const rt = G.cls.find(c => c.key === '리타겟팅'), nw = G.cls.find(c => c.key === '신규 확보');
+      if (rt && nw && rt.cost && nw.cost)
+        say('타겟', 'info', 'GFA 리타겟팅 광고비 ' + short(rt.cost) + '원 · 구매 ROAS <b>' + fmt(rt.br || 0) + '%</b>(구매 ' + fmt(rt.buy) + '건), 신규 확보(데모·관심사) ' + short(nw.cost) + '원 · <b>' + fmt(nw.br || 0) + '%</b>(구매 ' + fmt(nw.buy) + '건). '
+          + (rt.buy + nw.buy < 10 ? '구매 건수가 적어 아직 우열을 단정하기 어렵습니다. 장바구니 건수(리타겟 ' + fmt(rt.cart) + ' / 신규 ' + fmt(nw.cart) + ')를 함께 보세요.' : ((rt.br || 0) >= (nw.br || 0) ? '리타겟팅이 효율이 높습니다. 모수(방문자) 한계가 있어 신규 확보와 병행이 필요합니다.' : '신규 확보가 더 효율적입니다. 리타겟 모수·빈도 피로를 점검하세요.')));
     }
     if (W && W.length >= 5) {
       const s = W.filter(r => r.roas != null).sort((a, b) => b.roas - a.roas);
